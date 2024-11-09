@@ -25,18 +25,15 @@ def close_db_connection(exception):
 def bad_request(error):
     return render_template('error.html', error=error), 400
 
-def is_strong_password(password):
-    if len(password) < 8:
-        return False
-    if not re.search(r"[A-Z]", password):
-        return False
-    if not re.search(r"[a-z]", password):
-        return False
-    if not re.search(r"[0-9]", password):
-        return False
-    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-        return False
-    return True
+@app.before_request
+def require_login():
+    allowed_routes = ['login', 'register', 'static']
+    if request.endpoint not in allowed_routes and 'user_id' not in session:
+        if request.cookies.get('remember_me') == 'true':
+            session.permanent = True
+            app.permanent_session_lifetime = timedelta(days=7)
+        else:
+            return redirect(url_for('login'))
 
 def is_valid_email(email):
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
@@ -46,10 +43,8 @@ def is_valid_email(email):
 def root():
     # if 'user_id' in session:
     #     return redirect(url_for('play'))
-    if request.cookies.get('remember_me') == 'true':
-        session.permanent = True
-        app.permanent_session_lifetime = timedelta(days=7)
-    return redirect(url_for('login'))
+    return "Welcome to the game!"
+
 
 @app.route("/login/", methods=["GET", "POST"])
 def login():
@@ -93,16 +88,14 @@ def register():
         password = request.form['password']
 
         if not username or not email or not password:
-            flash("All fields are required.", "error")
-            return redirect(url_for('register'))
+            #flash("All fields are required.", "error")
+            #return redirect(url_for('register'))
+            abort(400, description="Bad request")
 
         if not is_valid_email(email):
-            flash("Invalid email address.", "error")
-            return redirect(url_for('register'))
-
-        if not is_strong_password(password):
-            flash("Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.", "error")
-            return redirect(url_for('register'))
+            #flash("Invalid email address.", "error")
+            #return redirect(url_for('register'))
+            abort(400, description="Bad request")
 
         db = get_db()
         cursor = db.cursor()
