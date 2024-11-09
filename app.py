@@ -1,8 +1,10 @@
-from flask import *
+from flask import Flask, render_template, redirect, url_for, request, session, g, flash, abort
 import sqlite3
 import bcrypt
+import re
 
 app = Flask(__name__)
+app.secret_key = 'your_secret_key'
 db_location = 'var/sqlite3.db'
 
 def get_db():
@@ -18,12 +20,26 @@ def close_db_connection(exception):
     if db is not None:
         db.close()
 
-def init_db():
-    with app.app_context():
-        db = get_db()
-        with app.open_resource('schema.sql', mode='r') as f:
-            db.cursor().executescript(f.read())
-        db.commit()
+@app.errorhandler(400)
+def bad_request(error):
+    return render_template('error.html', error=error), 400
+
+def is_strong_password(password):
+    if len(password) < 8:
+        return False
+    if not re.search(r"[A-Z]", password):
+        return False
+    if not re.search(r"[a-z]", password):
+        return False
+    if not re.search(r"[0-9]", password):
+        return False
+    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+        return False
+    return True
+
+def is_valid_email(email):
+    email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
+    return re.match(email_regex, email) is not None
 
 @app.route("/")
 def root():
@@ -32,15 +48,60 @@ def root():
 @app.route("/login/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        # Handle login logic here
-        pass
+        username = request.form['username']
+        password = request.form['password']
+
+        if not username or not password:
+            #flash("All fields are required.", "error")
+            #return redirect(url_for('login'))
+            abort(400, description="Bad request")
+
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute("SELECT user_id, password_hash FROM User WHERE username = :username", {"username": username})
+        user = cursor.fetchone()
+        if user and bcrypt.checkpw(password.encode('utf-8'), user[1].encode('utf-8')):
+            session['user_id'] = user[0]
+            return redirect(url_for('play'))
+        else:
+            flash("Invalid username or password", "error")
     return render_template("login.html")
 
 @app.route("/register/", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        # Handle registration logic here
-        pass
+        username = request.form['username']
+        email = request.form['email']
+        password = request.form['password']
+
+        if not username or not email or not password:
+            #flash("All fields are required.", "error")
+            #return redirect(url_for('register'))
+            abort(400, description="Bad request")
+
+        if not is_valid_email(email):
+            #flash("Invalid email address.", "error")
+            #return redirect(url_for('register'))
+            abort(400, description="Bad request")
+
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute("SELECT user_id FROM User WHERE username = :username", {"username": username})
+        if cursor.fetchone():
+            flash("Username already exists.", "error")
+            return redirect(url_for('register'))
+
+        cursor.execute("SELECT user_id FROM User WHERE email = :email", {"email": email})
+        if cursor.fetchone():
+            flash("Email already exists.", "error")
+            return redirect(url_for('register'))
+
+        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+        cursor.execute("INSERT INTO User (username, email, password_hash) VALUES (:username, :email, :password_hash)",
+                       {"username": username, "email": email, "password_hash": password_hash.decode('utf-8')})
+        db.commit()
+        flash("Registration successful. Please log in.", "success")
+        return redirect(url_for('login'))
     return render_template("register.html")
 
 @app.route("/newgame/")
@@ -49,6 +110,8 @@ def newgame():
 
 @app.route("/play/")
 def play():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
     return "Game"
 
 @app.route("/savedgames/")
@@ -71,5 +134,5 @@ def tutorial():
 def account():
     return "Account management"
 
-if __name__ == "__main__": 
+if __name__ == "__main__":
     app.run(host='0.0.0.0', debug=True)

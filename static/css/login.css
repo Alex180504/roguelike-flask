@@ -1,0 +1,40 @@
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+form {
+    width: 100%;
+}
+
+label, input, button, p {
+    width: 100%;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+input, button {
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid white;
+    background-color: black;
+    color: white;
+}
+
+input:focus, button:focus {
+    outline: none;
+    box-shadow: 0 0 5px white;
+}

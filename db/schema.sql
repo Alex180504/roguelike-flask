@@ -7,8 +7,7 @@ CREATE TABLE User (
     user_id INTEGER PRIMARY KEY,
     username TEXT NOT NULL,
     email TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    password_salt TEXT NOT NULL
+    password_hash TEXT NOT NULL
 );
 
 -- Create the Game table
