@@ -1,7 +1,12 @@
+DROP TABLE IF EXISTS User;
+DROP TABLE IF EXISTS Game;
+DROP TABLE IF EXISTS Saved_game;
+
 -- Create the User table
 CREATE TABLE User (
     user_id INTEGER PRIMARY KEY,
     username TEXT NOT NULL,
+    email TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL
 );
