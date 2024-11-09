@@ -1,0 +1,30 @@
+-- Create the User table
+CREATE TABLE User (
+    user_id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL
+);
+
+-- Create the Game table
+CREATE TABLE Game (
+    game_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    duration TEXT,
+    score INTEGER,
+    levels_cleared INTEGER,
+    enemies_killed INTEGER,
+    treasures_found INTEGER,
+    date_finished TEXT,
+    FOREIGN KEY (user_id) REFERENCES User (user_id) ON DELETE CASCADE
+);
+
+-- Create the Saved_game table
+CREATE TABLE Saved_game (
+    saved_game_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    game_map BLOB,
+    game_data BLOB,
+    player_data BLOB,
+    FOREIGN KEY (user_id) REFERENCES User (user_id) ON DELETE CASCADE
+);
