@@ -38,3 +38,14 @@ input:focus, button:focus {
     outline: none;
     box-shadow: 0 0 5px white;
 }
+
+.remember-me {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.remember-me input {
+    margin-right: 10px;
+    width: fit-content;
+}

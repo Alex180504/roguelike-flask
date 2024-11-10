@@ -1,7 +1,8 @@
-from flask import Flask, render_template, redirect, url_for, request, session, g, flash, abort
+from flask import Flask, render_template, redirect, url_for, request, session, g, flash, abort, make_response
 import sqlite3
 import bcrypt
 import re
+from datetime import timedelta
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
@@ -43,6 +44,11 @@ def is_valid_email(email):
 
 @app.route("/")
 def root():
+    # if 'user_id' in session:
+    #     return redirect(url_for('play'))
+    if request.cookies.get('remember_me') == 'true':
+        session.permanent = True
+        app.permanent_session_lifetime = timedelta(days=7)
     return redirect(url_for('login'))
 
 @app.route("/login/", methods=["GET", "POST"])
@@ -50,11 +56,11 @@ def login():
     if request.method == "POST":
         username = request.form['username']
         password = request.form['password']
+        remember_me = 'remember_me' in request.form
 
         if not username or not password:
-            #flash("All fields are required.", "error")
-            #return redirect(url_for('login'))
-            abort(400, description="Bad request")
+            flash("All fields are required.", "error")
+            return redirect(url_for('login'))
 
         db = get_db()
         cursor = db.cursor()
@@ -62,7 +68,19 @@ def login():
         user = cursor.fetchone()
         if user and bcrypt.checkpw(password.encode('utf-8'), user[1].encode('utf-8')):
             session['user_id'] = user[0]
-            return redirect(url_for('play'))
+            session['username'] = username
+            flash("Login successful.", "success")
+
+            response = make_response(redirect(url_for('play')))
+            if remember_me:
+                session.permanent = True
+                app.permanent_session_lifetime = timedelta(days=7)
+                response.set_cookie('remember_me', 'true', max_age=7*24*60*60)
+            else:
+                session.permanent = False
+                response.set_cookie('remember_me', 'false', max_age=0)
+
+            return response
         else:
             flash("Invalid username or password", "error")
     return render_template("login.html")
@@ -75,14 +93,16 @@ def register():
         password = request.form['password']
 
         if not username or not email or not password:
-            #flash("All fields are required.", "error")
-            #return redirect(url_for('register'))
-            abort(400, description="Bad request")
+            flash("All fields are required.", "error")
+            return redirect(url_for('register'))
 
         if not is_valid_email(email):
-            #flash("Invalid email address.", "error")
-            #return redirect(url_for('register'))
-            abort(400, description="Bad request")
+            flash("Invalid email address.", "error")
+            return redirect(url_for('register'))
+
+        if not is_strong_password(password):
+            flash("Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.", "error")
+            return redirect(url_for('register'))
 
         db = get_db()
         cursor = db.cursor()
@@ -133,6 +153,12 @@ def tutorial():
 @app.route("/account/")
 def account():
     return "Account management"
+
+@app.route("/logout/")
+def logout():
+    session.clear()
+    flash("You have been logged out.", "success")
+    return redirect(url_for('login'))
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0', debug=True)
