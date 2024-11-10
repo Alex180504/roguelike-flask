@@ -1,0 +1,105 @@
+/* Container for game interface */
+.game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    color: white;
+    height: 100vh; /* Full height */
+    width: 100vw;  /* Full width */
+    box-sizing: border-box; /* Include padding and border in the element's total width and height */
+}
+
+/* Top bar buttons */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.top-button {
+    background-color: #333;
+    color: white;
+    padding: 5px 10px; /* Narrower padding */
+    border: none;
+    font-size: 14px; /* Smaller font size */
+    cursor: pointer;
+    border-radius: 5px;
+    width: fit-content;
+    border-radius: 0%;
+    border-color: white;
+    border-style: solid;
+    border-width: 2px;
+    background-color: black;
+}
+
+#button-finish {
+    margin-right: auto; /* Align to the left */
+}
+
+#button-exit {
+    margin-left: auto; /* Align to the right */
+}
+
+.top-button:hover {
+    background-color: #444;
+}
+
+/* Main content area */
+.main-content {
+    display: flex;
+    width: 100%;
+    padding-left: 20px;
+    padding-right: 20px;
+    flex-grow: 1; /* Allow main content to grow and fill available space */
+}
+
+/* Event log section */
+.event-log {
+    background-color: #222;
+    width: 200px;
+    padding: 10px;
+    border-right: 2px solid #444;
+}
+
+/* ASCII game display */
+.game-screen {
+    flex-grow: 1;
+    background-color: #111;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+
+.ascii-display {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    color: white;
+    white-space: pre;
+    text-align: left;
+}
+
+/* Inventory section */
+.inventory {
+    background-color: #222;
+    width: 200px;
+    padding: 10px;
+    border-left: 2px solid #444;
+}
+
+/* Bottom bar with stats */
+.bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 900px;
+    padding: 10px;
+    font-size: 14px;
+    color: red;
+    border-top: 2px solid #444;
+    margin-top: 10px;
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Roguelike Game</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/play.css') }}">
+</head>
+<body>
+
+<div class="game-container">
+    <div class="top-bar">
+        <button class="top-button" id="button-finish">Finish game</button>
+        <button class="top-button" id="button-exit">Save and quit</button>
+    </div>
+
+    <div class="main-content">
+        <div class="event-log">
+            <h2>Event log:</h2>
+            <p>{{ event_log }}</p>
+        </div>
+
+        <div class="game-screen">
+            <pre class="ascii-display">
+                {{ game_display }}
+            </pre>
+        </div>
+
+        <div class="inventory">
+            <h2>Inventory:</h2>
+            <p>{{ inventory }}</p>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <span>Enemy: {{ enemy_name }} HP: {{ enemy_hp }}/{{ enemy_max_hp }} Stamina: {{ enemy_stamina }}/{{ enemy_max_stamina }}</span>
+        <span>HP: {{ player_hp }}/{{ player_max_hp }} Stamina: {{ player_stamina }}/{{ player_max_stamina }} XP: {{ xp }}/{{ xp_to_next_level }} Character level: {{ character_level }} Dungeon level: {{ dungeon_level }}</span>
+    </div>
+</div>
+
+</body>
+</html>

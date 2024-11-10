@@ -21,6 +21,13 @@ def close_db_connection(exception):
     if db is not None:
         db.close()
 
+def init_db():
+    with app.app_context():
+        db = get_db()
+        with app.open_resource('db/schema.sql', mode='r') as f:
+            db.cursor().executescript(f.read())
+        db.commit()
+
 @app.errorhandler(400)
 def bad_request(error):
     return render_template('error.html', error=error), 400
@@ -66,7 +73,7 @@ def login():
             session['username'] = username
             flash("Login successful.", "success")
 
-            response = make_response(redirect(url_for('play')))
+            response = make_response(redirect(url_for('root')))
             if remember_me:
                 session.permanent = True
                 app.permanent_session_lifetime = timedelta(days=7)
@@ -123,9 +130,7 @@ def newgame():
 
 @app.route("/play/")
 def play():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    return "Game"
+    return render_template("play.html")
 
 @app.route("/savedgames/")
 def savedgames():
@@ -154,4 +159,5 @@ def logout():
     return redirect(url_for('login'))
 
 if __name__ == "__main__":
+    #init_db()   # TESTING ONLY
     app.run(host='0.0.0.0', debug=True)

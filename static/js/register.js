@@ -2,6 +2,8 @@
 
 function showFlashMessage(message, category) {
     const flashes = document.querySelector('.flashes');
+    // Clear existing flash messages
+    flashes.innerHTML = '';
     const flash = document.createElement('div');
     flash.className = `flash ${category}`;
     flash.textContent = message;
@@ -14,8 +16,10 @@ function validateEmail(email) {
 }
 
 function validatePassword(password) {
-    const passwordRegex = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
-    return passwordRegex.test(password);
+    const passwordRegex = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?":{}|<>-_]).{8,}$/;
+    const isValid = passwordRegex.test(password);
+    console.log(`Password validation for "${password}": ${isValid}`);
+    return isValid;
 }
 
 function validateForm() {
