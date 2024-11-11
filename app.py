@@ -1,4 +1,5 @@
-from flask import Flask, render_template, redirect, url_for, request, session, g, flash, abort, make_response
+from flask import Flask, render_template, redirect, url_for, request, session, g, flash, abort, make_response, jsonify
+from flask_socketio import SocketIO, emit
 import sqlite3
 import bcrypt
 import re
@@ -7,6 +8,19 @@ from datetime import timedelta
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
 db_location = 'var/sqlite3.db'
+socketio = SocketIO(app)
+
+# Hardcoded map with colors
+game_map = [
+    [{"char": "#", "color": "white"} for _ in range(20)],
+    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(17)] + [{"char": "@", "color": "yellow"}] + [{"char": "#", "color": "white"}],
+    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+    [{"char": "#", "color": "white"} for _ in range(20)]
+]
+
+player_position = [1, 18]  # Initial position of the player
 
 def get_db():
     db = getattr(g, 'db', None)
@@ -85,7 +99,7 @@ def login():
             return response
         else:
             flash("Invalid username or password", "error")
-    return render_template("login.html")
+    return render_template("login.html") #The connection should be upgraded to socketio only when opening /play/ route, and reverted to http when user leaves the /play/route
 
 @app.route("/register/", methods=["GET", "POST"])
 def register():
@@ -132,6 +146,14 @@ def newgame():
 def play():
     return render_template("play.html")
 
+@socketio.on('connect', namespace='/play')
+def handle_connect():
+    emit('response', {'message': 'Connected to WebSocket'})
+
+@socketio.on('disconnect', namespace='/play')
+def handle_disconnect():
+    print('Client disconnected')
+
 @app.route("/savedgames/")
 def savedgames():
     return "Saved games"
@@ -157,6 +179,74 @@ def logout():
     session.clear()
     flash("You have been logged out.", "success")
     return redirect(url_for('login'))
+
+@socketio.on('move', namespace='/play')
+def handle_move(data):
+    global player_position
+    direction = data.get('direction')
+    width = data.get('width')
+    height = data.get('height')
+    new_position = player_position.copy()
+
+    if direction == 'up':
+        new_position[0] -= 1
+    elif direction == 'down':
+        new_position[0] += 1
+    elif direction == 'left':
+        new_position[1] -= 1
+    elif direction == 'right':
+        new_position[1] += 1
+
+    # Check if the new position is within bounds and not a wall
+    if (0 <= new_position[0] < len(game_map) and
+        0 <= new_position[1] < len(game_map[0]) and
+        game_map[new_position[0]][new_position[1]]['char'] != '#'):
+        # Update the map
+        game_map[player_position[0]][player_position[1]]['char'] = '.'
+        game_map[player_position[0]][player_position[1]]['color'] = 'white'
+        player_position = new_position
+        game_map[player_position[0]][player_position[1]]['char'] = '@'
+        game_map[player_position[0]][player_position[1]]['color'] = 'yellow'
+
+    # Convert width and height from pixels to character dimensions
+    char_width = width // 10  # Assuming each character is 10px wide
+    char_height = height // 20  # Assuming each character is 20px tall
+    visible_map = get_visible_map(player_position, char_width, char_height)
+
+    emit('update', {
+        "game_display": visible_map,
+        "event_log": "Player moved " + direction,
+        "inventory": "Inventory items",
+        "enemy_name": "Goblin",
+        "enemy_hp": 10,
+        "enemy_max_hp": 10,
+        "enemy_stamina": 5,
+        "enemy_max_stamina": 5,
+        "player_hp": 20,
+        "player_max_hp": 20,
+        "player_stamina": 10,
+        "player_max_stamina": 10,
+        "xp": 0,
+        "xp_to_next_level": 100,
+        "character_level": 1,
+        "dungeon_level": 1
+    })
+
+def get_visible_map(center, width, height):
+    half_width = width // 2
+    half_height = height // 2
+    visible_map = []
+
+    for y in range(center[0] - half_height, center[0] + half_height + 1):
+        row = []
+        for x in range(center[1] - half_width, center[1] + half_width + 1):
+            if 0 <= y < len(game_map) and 0 <= x < len(game_map[0]):
+                row.append(game_map[y][x])
+            else:
+                row.append({"char": " ", "color": "black"})
+        visible_map.append(row)
+
+    return visible_map
 
 if __name__ == "__main__":
     #init_db()   # TESTING ONLY
