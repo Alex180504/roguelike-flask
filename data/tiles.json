@@ -1,0 +1,83 @@
+{
+    "floor": {
+      "id": 1,
+      "char": ".",
+      "colour": "#808080",
+      "is_walkable": true,
+      "is_interactable": false, 
+      "is_transparent": true,
+      "is_breakable": false
+    },
+    "wall": {
+      "id": 2,
+      "char": "#",
+      "colour": "#d3d3d3",
+      "is_walkable": false,
+      "is_interactable": false,
+      "is_transparent": false,
+      "is_breakable": true
+    },
+    "door_closed": {
+      "id": 3,
+      "char": "+",
+      "colour": "#8b4513",
+      "is_walkable": false,
+      "is_interactable": true,
+      "is_transparent": false,
+      "is_breakable": true
+    },
+    "door_open": {
+      "id": 4, 
+      "char": "/",
+      "colour": "#8b4513",
+      "is_walkable": true,
+      "is_interactable": true,
+      "is_transparent": true,
+      "is_breakable": false
+    },
+    "stairs_down": {
+      "id": 5,
+      "char": ">",
+      "colour": "#d3d3d3",
+      "is_walkable": true,
+      "is_interactable": true,
+      "is_transparent": true,
+      "is_breakable": false
+    },
+    "stairs_up": {
+      "id": 6,
+      "char": "<",
+      "colour": "#d3d3d3", 
+      "is_walkable": true,
+      "is_interactable": true,
+      "is_transparent": true,
+      "is_breakable": false
+    },
+    "chest": {
+      "id": 7,
+      "char": "∏",
+      "colour": "#ffd700",
+      "is_walkable": false,
+      "is_interactable": true,
+      "is_transparent": true,
+      "is_breakable": true
+    },
+    "window": {
+      "id": 8,
+      "char": "☐",
+      "colour": "#add8e6",
+      "is_walkable": false,
+      "is_interactable": false,
+      "is_transparent": true,
+      "is_breakable": true
+    },
+    "barrel": {
+      "id": 9,
+      "char": "○",
+      "colour": "#8b4513",
+      "is_walkable": false,
+      "is_interactable": true,
+      "is_transparent": true,
+      "is_breakable": true
+    }
+  }
