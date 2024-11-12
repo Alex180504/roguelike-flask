@@ -1,22 +1,41 @@
 import json
 
+# Global tile registry
+tiles = {}  # ID -> Tile object mapping
+tile_ids = {}  # Name -> ID mapping
+
+def init_tiles():
+    """Initialize tile registry from tiles.json"""
+    global tiles, tile_ids
+    with open("data/tiles.json") as f:
+        data = json.load(f)
+        for tile_name, tile_data in data.items():
+            # Create new Tile object
+            tile = Tile(
+                id=tile_data['id'],
+                char=tile_data['char'],
+                colour=tile_data['colour'],
+                is_walkable=tile_data['is_walkable'],
+                is_interactable=tile_data['is_interactable'],
+                is_transparent=tile_data['is_transparent'],
+                is_breakable=tile_data['is_breakable']
+            )
+            # Store in both registries
+            tiles[tile_data['id']] = tile
+            tile_ids[tile_name] = tile_data['id']
+
 class Tile:
-    def _init_(self, id, char, colour, is_walkable, is_interactable, is_transparent, is_breakable):
+    def __init__(self, id, char, colour, is_walkable, is_interactable, is_transparent, is_breakable):
         self.id = id
-        self.char = char
+        self.char = char 
         self.colour = colour
         self.is_walkable = is_walkable
         self.is_interactable = is_interactable
         self.is_transparent = is_transparent
         self.is_breakable = is_breakable
+    
+    def __str__(self):
+        return f"Tile(id={self.id}, char='{self.char}')"
 
-    def _init_from_json(self, id):
-        with open("data/tiles.json") as f:
-            data = json.load(f)
-            self.id = id
-            self.char = data['char']
-            self.colour = data['colour']
-            self.is_walkable = data['is_walkable']
-            self.is_interactable = data['is_interactable']
-            self.is_transparent = data['is_transparent']
-            self.is_breakable = data['is_breakable']
+# Initialize tiles on module import
+init_tiles()
