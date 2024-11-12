@@ -90,6 +90,8 @@ document.addEventListener('DOMContentLoaded', (event) => {
     });
 });
 
+// CREDIT: https://stackoverflow.com/users/86421/jeff
+// SOURCE: https://stackoverflow.com/questions/783899/how-can-i-count-text-lines-inside-an-dom-element-can-i
 function countLines(target) {
     var style = window.getComputedStyle(target, null);
     var height = parseInt(style.getPropertyValue("height"));
@@ -110,3 +112,4 @@ function countLines(target) {
     var lines = Math.ceil(height / line_height);    
     return lines;
 }
+// END CREDIT
