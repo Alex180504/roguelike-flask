@@ -1,20 +1,42 @@
 from logic.generator import Generator
 from typing import Dict, List, Tuple
+from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR
 
 class GameSession:
     def __init__(self, user_id: int, width: int = 50, height: int = 30):
         self.user_id = user_id
-        # Generate initial dungeon
-        generator = Generator(width=width, height=height, room_tries=20, corridor_density=0.5)
-        generator.generate()
-        self.game_map = generator.to_game_map()
+        
+        # Create dungeon using dungeonGenerator
+        generator = dungeonGenerator(height, width)
+        generator.placeRandomRooms(4, 10, roomStep=1)  # Place rooms
+        generator.generateCorridors('r')  # Generate corridors
+        generator.connectAllRooms()  # Connect rooms with doors
+        generator.placeWalls()  # Add walls around open areas
+        
+        # Convert tiles to game map format
+        self.game_map = []
+        for y in range(height):
+            row = []
+            for x in range(width):
+                tile = generator.grid[x][y]
+                if tile == FLOOR:
+                    row.append({"char": ".", "color": "white"})
+                elif tile == WALL:
+                    row.append({"char": "#", "color": "white"})
+                elif tile == DOOR:
+                    row.append({"char": "+", "color": "#8b4513"})
+                elif tile == CORRIDOR:
+                    row.append({"char": ".", "color": "gray"})
+                else:
+                    row.append({"char": " ", "color": "black"})
+            self.game_map.append(row)
         
         # Place player in first room
         first_room = generator.rooms[0]
-        self.player_position = [first_room[1] + 1, first_room[0] + 1]
+        self.player_position = [first_room.y + 1, first_room.x + 1]
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         
-        # Player stats
+        # Player stats remain the same
         self.hp = 20
         self.max_hp = 20
         self.stamina = 10
