@@ -4,6 +4,9 @@ import sqlite3
 import bcrypt
 import re
 from datetime import timedelta
+from logic.generator import Generator
+from logic.game import GameSession
+
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
@@ -11,16 +14,16 @@ db_location = 'var/sqlite3.db'
 socketio = SocketIO(app)
 
 # Hardcoded map with colors
-game_map = [
-    [{"char": "#", "color": "white"} for _ in range(20)],
-    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(17)] + [{"char": "@", "color": "yellow"}] + [{"char": "#", "color": "white"}],
-    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-    [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-    [{"char": "#", "color": "white"} for _ in range(20)]
-]
-
-player_position = [1, 18]  # Initial position of the player
+# game_map = [
+#     [{"char": "#", "color": "white"} for _ in range(20)],
+#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(17)] + [{"char": "@", "color": "yellow"}] + [{"char": "#", "color": "white"}],
+#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
+#     [{"char": "#", "color": "white"} for _ in range(20)]
+# ]
+# Store active game sessions
+active_sessions: dict[int, GameSession] = {}
 
 def get_db():
     db = getattr(g, 'db', None)
@@ -144,93 +147,100 @@ def newgame():
 
 @app.route("/play/")
 def play():
-    return render_template("play.html")
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    user_id = session['user_id']
+    # Create new game session
+    game_session = GameSession(user_id)
+    active_sessions[user_id] = game_session
+    
+    # Pass initial state to template
+    return render_template("play.html",
+        enemy_name="None",
+        enemy_hp=0,
+        enemy_max_hp=0,
+        enemy_stamina=0,
+        enemy_max_stamina=0,
+        player_hp=game_session.hp,
+        player_max_hp=game_session.max_hp,
+        player_stamina=game_session.stamina,
+        player_max_stamina=game_session.max_stamina,
+        xp=game_session.xp,
+        xp_to_next_level=100,
+        character_level=game_session.level,
+        dungeon_level=game_session.dungeon_level
+    )
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():
-    emit('response', {'message': 'Connected to WebSocket'})
+    if 'user_id' not in session:
+        return False
+    emit('response', {'message': 'Connected to game'})
+    # Send initial game state
+    user_id = session['user_id']
+    if user_id in active_sessions:
+        game_session = active_sessions[user_id]
+        emit('update', {
+            "game_display": game_session.get_visible_map(80, 24), # Default size
+            "event_log": "Game started",
+            "inventory": "Empty",
+            "enemy_name": "None",
+            "enemy_hp": 0,
+            "enemy_max_hp": 0,
+            "enemy_stamina": 0, 
+            "enemy_max_stamina": 0,
+            "player_hp": game_session.hp,
+            "player_max_hp": game_session.max_hp,
+            "player_stamina": game_session.stamina,
+            "player_max_stamina": game_session.max_stamina,
+            "xp": game_session.xp,
+            "xp_to_next_level": 100,
+            "character_level": game_session.level,
+            "dungeon_level": game_session.dungeon_level
+        })
 
 @socketio.on('disconnect', namespace='/play')
 def handle_disconnect():
-    print('Client disconnected')
-
-@app.route("/savedgames/")
-def savedgames():
-    return "Saved games"
-
-@app.route("/achievements/")
-def achievements():
-    return "Player log"
-
-@app.route("/leaderboard/")
-def leaderboard():
-    return "Leaderboard"
-
-@app.route("/tutorial/")
-def tutorial():
-    return "Tutorial"
-
-@app.route("/account/")
-def account():
-    return "Account management"
-
-@app.route("/logout/")
-def logout():
-    session.clear()
-    flash("You have been logged out.", "success")
-    return redirect(url_for('login'))
+    if 'user_id' in session:
+        user_id = session['user_id']
+        if user_id in active_sessions:
+            del active_sessions[user_id]
 
 @socketio.on('move', namespace='/play')
 def handle_move(data):
-    global player_position
+    if 'user_id' not in session:
+        return
+    
+    user_id = session['user_id']
+    if user_id not in active_sessions:
+        return
+        
+    game_session = active_sessions[user_id]
     direction = data.get('direction')
-    width = data.get('width')
-    height = data.get('height')
-    new_position = player_position.copy()
-
-    if direction == 'up':
-        new_position[0] -= 1
-    elif direction == 'down':
-        new_position[0] += 1
-    elif direction == 'left':
-        new_position[1] -= 1
-    elif direction == 'right':
-        new_position[1] += 1
-
-    # Check if the new position is within bounds and not a wall
-    if (0 <= new_position[0] < len(game_map) and
-        0 <= new_position[1] < len(game_map[0]) and
-        game_map[new_position[0]][new_position[1]]['char'] != '#'):
-        # Update the map
-        game_map[player_position[0]][player_position[1]]['char'] = '.'
-        game_map[player_position[0]][player_position[1]]['color'] = 'white'
-        player_position = new_position
-        game_map[player_position[0]][player_position[1]]['char'] = '@'
-        game_map[player_position[0]][player_position[1]]['color'] = 'yellow'
-
-    # Convert width and height from pixels to character dimensions
-    char_width = width // 10  # Assuming each character is 10px wide
-    char_height = height // 20  # Assuming each character is 20px tall
-    visible_map = get_visible_map(player_position, char_width, char_height)
-
-    emit('update', {
-        "game_display": visible_map,
-        "event_log": "Player moved " + direction,
-        "inventory": "Inventory items",
-        "enemy_name": "Goblin",
-        "enemy_hp": 10,
-        "enemy_max_hp": 10,
-        "enemy_stamina": 5,
-        "enemy_max_stamina": 5,
-        "player_hp": 20,
-        "player_max_hp": 20,
-        "player_stamina": 10,
-        "player_max_stamina": 10,
-        "xp": 0,
-        "xp_to_next_level": 100,
-        "character_level": 1,
-        "dungeon_level": 1
-    })
+    width = data.get('width') // 10  # Convert pixels to characters
+    height = data.get('height') // 20
+    
+    if game_session.move(direction):
+        visible_map = game_session.get_visible_map(width, height)
+        emit('update', {
+            "game_display": visible_map,
+            "event_log": "Player moved " + direction,
+            "inventory": "Inventory items",
+            "enemy_name": "None",
+            "enemy_hp": 0,
+            "enemy_max_hp": 0,
+            "enemy_stamina": 0,
+            "enemy_max_stamina": 0,
+            "player_hp": game_session.hp,
+            "player_max_hp": game_session.max_hp,
+            "player_stamina": game_session.stamina,
+            "player_max_stamina": game_session.max_stamina,
+            "xp": game_session.xp,
+            "xp_to_next_level": 100,
+            "character_level": game_session.level,
+            "dungeon_level": game_session.dungeon_level
+        })
 
 def get_visible_map(center, width, height):
     half_width = width // 2
