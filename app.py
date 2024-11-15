@@ -4,7 +4,6 @@ import sqlite3
 import bcrypt
 import re
 from datetime import timedelta
-from logic.generator import Generator
 from logic.game import GameSession
 
 
@@ -12,17 +11,7 @@ app = Flask(__name__)
 app.secret_key = 'your_secret_key'
 db_location = 'var/sqlite3.db'
 socketio = SocketIO(app)
-
-# Hardcoded map with colors
-# game_map = [
-#     [{"char": "#", "color": "white"} for _ in range(20)],
-#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(17)] + [{"char": "@", "color": "yellow"}] + [{"char": "#", "color": "white"}],
-#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-#     [{"char": "#", "color": "white"}] + [{"char": ".", "color": "white"} for _ in range(18)] + [{"char": "#", "color": "white"}],
-#     [{"char": "#", "color": "white"} for _ in range(20)]
-# ]
-# Store active game sessions
+#Store active game sessions
 active_sessions: dict[int, GameSession] = {}
 
 def get_db():
@@ -242,21 +231,6 @@ def handle_move(data):
             "dungeon_level": game_session.dungeon_level
         })
 
-def get_visible_map(center, width, height):
-    half_width = width // 2
-    half_height = height // 2
-    visible_map = []
-
-    for y in range(center[0] - half_height, center[0] + half_height + 1):
-        row = []
-        for x in range(center[1] - half_width, center[1] + half_width + 1):
-            if 0 <= y < len(game_map) and 0 <= x < len(game_map[0]):
-                row.append(game_map[y][x])
-            else:
-                row.append({"char": " ", "color": "black"})
-        visible_map.append(row)
-
-    return visible_map
 
 if __name__ == "__main__":
     #init_db()   # TESTING ONLY

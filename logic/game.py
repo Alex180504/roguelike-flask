@@ -1,17 +1,45 @@
-from logic.generator import Generator
 from typing import Dict, List, Tuple
-from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR
+from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY
+from logic.tiles import tiles, init_tiles
 
 class GameSession:
-    def __init__(self, user_id: int, width: int = 50, height: int = 30):
+    def __init__(self, user_id: int, width: int = 800, height: int = 800):
         self.user_id = user_id
         
-        # Create dungeon using dungeonGenerator
+        # Create dungeon with larger rooms
+        init_tiles()
+        tile_mapping = {
+            FLOOR: tiles.get("tile_floor").__dict__,
+            WALL: tiles.get("tile_wall").__dict__,
+            DOOR: tiles.get("tile_door_closed").__dict__,
+            CORRIDOR: tiles.get("tile_floor").__dict__,
+            EMPTY: {"char": " ", "color": "black", "is_walkable": False}
+        }
+
         generator = dungeonGenerator(height, width)
-        generator.placeRandomRooms(4, 10, roomStep=1)  # Place rooms
-        generator.generateCorridors('r')  # Generate corridors
-        generator.connectAllRooms()  # Connect rooms with doors
-        generator.placeWalls()  # Add walls around open areas
+        
+        # Parameters for large rooms:
+        # - minRoomSize: 8 (minimum room dimension)
+        # - maxRoomSize: 15 (maximum room dimension) 
+        # - roomStep: 1 (allow all sizes)
+        # - margin: 0 (allow rooms to be adjacent)
+        # - attempts: 1000 (more attempts to place rooms)
+
+        generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
+        
+        #generator.placeRandomRooms(8, 40, roomStep=1, margin=0, attempts=1000)
+        
+        # Generate corridors between rooms
+        #generator.generateCorridors('f')  # Use 'f' mode for longer straight corridors
+        
+        # Connect rooms with doors
+        #generator.connectAllRooms(extraDoorChance=25)  # 25% chance for extra doors
+        
+        # Add walls around open areas
+        generator.placeWalls()
+        
+        # Remove some dead ends
+        #generator.pruneDeadends(2)
         
         # Convert tiles to game map format
         self.game_map = []
@@ -19,24 +47,14 @@ class GameSession:
             row = []
             for x in range(width):
                 tile = generator.grid[x][y]
-                if tile == FLOOR:
-                    row.append({"char": ".", "color": "white"})
-                elif tile == WALL:
-                    row.append({"char": "#", "color": "white"})
-                elif tile == DOOR:
-                    row.append({"char": "+", "color": "#8b4513"})
-                elif tile == CORRIDOR:
-                    row.append({"char": ".", "color": "gray"})
-                else:
-                    row.append({"char": " ", "color": "black"})
+                row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}))
             self.game_map.append(row)
-        
-        # Place player in first room
+
+        # Rest of initialization remains same as before
         first_room = generator.rooms[0]
         self.player_position = [first_room.y + 1, first_room.x + 1]
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         
-        # Player stats remain the same
         self.hp = 20
         self.max_hp = 20
         self.stamina = 10
@@ -57,14 +75,11 @@ class GameSession:
             new_position[1] += 1
 
         # Check if movement is valid
-        if (0 <= new_position[0] < len(self.game_map) and
-            0 <= new_position[1] < len(self.game_map[0]) and
-            self.game_map[new_position[0]][new_position[1]]['char'] != '#'):
-            
+        if (0 <= new_position[0] < len(self.game_map) and 0 <= new_position[1] < len(self.game_map[0]) and self.game_map[new_position[0]][new_position[1]]['is_walkable'] != False):
             # Update map
-            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": ".", "color": "white"}
+            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": ".", "color": "white", "is_walkable": True}
             self.player_position = new_position
-            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
+            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow", "is_walkable": True}
             return True
         return False
 

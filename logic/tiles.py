@@ -7,6 +7,8 @@ tile_ids = {}  # Name -> ID mapping
 def init_tiles():
     """Initialize tile registry from tiles.json"""
     global tiles, tile_ids
+    tiles.clear
+    tile_ids.clear
     with open("data/tiles.json") as f:
         data = json.load(f)
         for tile_name, tile_data in data.items():

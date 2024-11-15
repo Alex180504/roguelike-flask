@@ -1,6 +1,6 @@
 {
     "floor": {
-      "id": 1,
+      "id": "tile_floor",
       "char": ".",
       "colour": "#808080",
       "is_walkable": true,
@@ -9,7 +9,7 @@
       "is_breakable": false
     },
     "wall": {
-      "id": 2,
+      "id": "tile_wall",
       "char": "#",
       "colour": "#d3d3d3",
       "is_walkable": false,
@@ -18,7 +18,7 @@
       "is_breakable": true
     },
     "door_closed": {
-      "id": 3,
+      "id": "tile_door_closed",
       "char": "+",
       "colour": "#8b4513",
       "is_walkable": false,
@@ -27,7 +27,7 @@
       "is_breakable": true
     },
     "door_open": {
-      "id": 4, 
+      "id": "tile_door_open", 
       "char": "/",
       "colour": "#8b4513",
       "is_walkable": true,
@@ -36,7 +36,7 @@
       "is_breakable": false
     },
     "stairs_down": {
-      "id": 5,
+      "id": "tile_stairs_down",
       "char": ">",
       "colour": "#d3d3d3",
       "is_walkable": true,
@@ -45,7 +45,7 @@
       "is_breakable": false
     },
     "stairs_up": {
-      "id": 6,
+      "id": "tile_stairs_up",
       "char": "<",
       "colour": "#d3d3d3", 
       "is_walkable": true,
@@ -54,7 +54,7 @@
       "is_breakable": false
     },
     "chest": {
-      "id": 7,
+      "id": "tile_chest",
       "char": "∏",
       "colour": "#ffd700",
       "is_walkable": false,
@@ -63,7 +63,7 @@
       "is_breakable": true
     },
     "window": {
-      "id": 8,
+      "id": "tile_window",
       "char": "☐",
       "colour": "#add8e6",
       "is_walkable": false,
@@ -72,7 +72,7 @@
       "is_breakable": true
     },
     "barrel": {
-      "id": 9,
+      "id": "tile_barrel",
       "char": "○",
       "colour": "#8b4513",
       "is_walkable": false,
