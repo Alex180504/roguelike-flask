@@ -46,13 +46,15 @@
     background-color: #444;
 }
 
-/* Main content area */
 .main-content {
     display: flex;
     width: 100%;
     padding-left: 20px;
     padding-right: 20px;
-    flex-grow: 1; /* Allow main content to grow and fill available space */
+    height: calc(100vh - 120px); /* Account for top and bottom bars + padding */
+    max-height: calc(100vh - 120px);
+    min-height: calc(100vh - 120px);
+    overflow: hidden; /* Prevent content overflow */
 }
 
 /* Event log section */
@@ -64,6 +66,17 @@
 }
 
 /* ASCII game display */
+.ascii-display {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    line-height: 1;
+    white-space: pre;
+    text-align: left;
+    padding: 10px;
+    height: 100%; /* Fill parent height */
+    overflow: hidden;
+}
+
 .game-screen {
     flex-grow: 1;
     background-color: #111;
@@ -72,15 +85,10 @@
     justify-content: center;
     align-items: center;
     box-sizing: border-box;
+    overflow: hidden;
+    height: 100%; /* Fill parent height */
 }
 
-.ascii-display {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 14px;
-    color: white;
-    white-space: pre;
-    text-align: left;
-}
 
 /* Inventory section */
 .inventory {

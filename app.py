@@ -166,18 +166,25 @@ def handle_connect():
     if 'user_id' not in session:
         return False
     emit('response', {'message': 'Connected to game'})
-    # Send initial game state
+
+def handle_init(data):  # Add data parameter
+    if 'user_id' not in session:
+        return
+    
     user_id = session['user_id']
     if user_id in active_sessions:
         game_session = active_sessions[user_id]
+        width = data.get('width')    # Get dimensions from client
+        height = data.get('height')
+        
         emit('update', {
-            "game_display": game_session.get_visible_map(80, 24), # Default size
+            "game_display": game_session.get_visible_map(width, height),
             "event_log": "Game started",
             "inventory": "Empty",
             "enemy_name": "None",
             "enemy_hp": 0,
             "enemy_max_hp": 0,
-            "enemy_stamina": 0, 
+            "enemy_stamina": 0,
             "enemy_max_stamina": 0,
             "player_hp": game_session.hp,
             "player_max_hp": game_session.max_hp,
@@ -188,6 +195,9 @@ def handle_connect():
             "character_level": game_session.level,
             "dungeon_level": game_session.dungeon_level
         })
+
+def calculate_initial_dimensions():
+    return {'width': 80, 'height': 24}  # Default terminal size
 
 @socketio.on('disconnect', namespace='/play')
 def handle_disconnect():
@@ -207,11 +217,11 @@ def handle_move(data):
         
     game_session = active_sessions[user_id]
     direction = data.get('direction')
-    width = data.get('width') // 10  # Convert pixels to characters
-    height = data.get('height') // 20
+    width = data.get('width')  # Now getting exact character counts
+    height = data.get('height')
     
     if game_session.move(direction):
-        visible_map = game_session.get_visible_map(width, height)
+        visible_map = game_session.get_visible_map(width, height)  # Pass raw dimensions
         emit('update', {
             "game_display": visible_map,
             "event_log": "Player moved " + direction,
