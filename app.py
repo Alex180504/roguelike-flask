@@ -167,7 +167,7 @@ def handle_connect():
         return False
     emit('response', {'message': 'Connected to game'})
 
-def handle_init(data):  # Add data parameter
+def handle_init(data):
     if 'user_id' not in session:
         return
     
@@ -180,7 +180,7 @@ def handle_init(data):  # Add data parameter
         emit('update', {
             "game_display": game_session.get_visible_map(width, height),
             "event_log": "Game started",
-            "inventory": "Empty",
+            "inventory_lines": game_session.get_inventory_display(), # Changed from "inventory": "Empty"
             "enemy_name": "None",
             "enemy_hp": 0,
             "enemy_max_hp": 0,
@@ -216,7 +216,7 @@ def handle_input(data):
         return
         
     game_session = active_sessions[user_id]
-    key = data.get('direction')
+    key = data.get('action')
     width = data.get('width')
     height = data.get('height')
 

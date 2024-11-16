@@ -149,3 +149,18 @@
 .event-message.new {
     color: #fff;
 }
+
+.inventory pre {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    color: #fff;
+    margin: 0;
+}
+
+.inventory p {
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}

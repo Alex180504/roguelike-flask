@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         mapDimensions = calculateMapDimensions();
         // Request new map with updated dimensions
         socket.emit('input', {
-            direction: null,
+            action: null,
             width: mapDimensions.width,
             height: mapDimensions.height
         });
@@ -38,16 +38,20 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
     // Handle key events
     document.addEventListener('keydown', (event) => {
-        let direction;
+        let action;
         switch (event.key) {
-            case 'w': case 'ArrowUp': direction = 'up'; break;
-            case 'a': case 'ArrowLeft': direction = 'left'; break;
-            case 's': case 'ArrowDown': direction = 'down'; break;
-            case 'd': case 'ArrowRight': direction = 'right'; break;
+            case 'w': case 'ArrowUp': action = 'up'; break;
+            case 'a': case 'ArrowLeft': action = 'left'; break;
+            case 's': case 'ArrowDown': action = 'down'; break;
+            case 'd': case 'ArrowRight': action = 'right'; break;
+            case 'z': action = 'z'; break;
+            case 'x': action = 'x'; break;
+            case 'f': action = 'f'; break;
+            case '1': case '2': case '3': action = event.key; break;
             default: return;
         }
         socket.emit('input', {
-            direction: direction,
+            action: action,
             width: mapDimensions.width,  
             height: mapDimensions.height
         });
@@ -59,7 +63,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         // Send initial dimensions immediately after connecting
         const dims = calculateMapDimensions();
         socket.emit('input', {
-            direction: null,
+            action: null,
             width: dims.width,
             height: dims.height 
         });
@@ -120,5 +124,22 @@ document.addEventListener('DOMContentLoaded', (event) => {
             `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
         document.getElementById('player-info').textContent = 
             `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
+        
+        const inventory = document.getElementById('inventory');
+        inventory.innerHTML = '';
+        
+        data.inventory_lines.forEach(line => {
+            const p = document.createElement('p');
+            if (Array.isArray(line)) {
+                line.forEach(segment => {
+                    const span = document.createElement('span');
+                    span.textContent = segment.text;
+                    span.style.color = segment.color;
+                    p.appendChild(span);
+                });
+            }
+            inventory.appendChild(p);
+    
+        });
     });
 });

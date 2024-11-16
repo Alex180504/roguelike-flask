@@ -23,15 +23,17 @@ class Item:
         self.modules = modules
         self.weapon: Optional[WeaponComponent] = None
         self.armor: Optional[ArmorComponent] = None
+        self.color = "#ffffff"  # Default white
         self._init_from_json()
-
+        
     def _init_from_json(self):
         with open("data/items.json") as f:
             data = json.load(f)
             item_data = data[self.id]
             self.name = item_data['name']
             self.char = item_data['char']
-            self.color = item_data['color']
+            #self.color = item_data['color']
+            self.color = item_data.get('color', '#ffffff')
             
             # Initialize components based on modules
             if 'weapon' in self.modules:

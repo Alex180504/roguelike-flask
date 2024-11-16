@@ -1,6 +1,7 @@
 from typing import Dict, List, Tuple
 from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY
 from logic.tiles import tiles, init_tiles
+from logic.items import Item
 
 class GameSession:
     def __init__(self, user_id: int, width: int = 800, height: int = 800):
@@ -72,30 +73,79 @@ class GameSession:
             "max_stamina": 0
         }
 
+        self.equipment_slots = {
+            "weapon": None,
+            "armor": None, 
+            "amulet": None
+        }
+
+        self.inventory: List[Item] = []
+        self.selected_slot = 0
+
+        # TESTING ONLY
+        self.inventory: List[Item] = [
+            Item("sword_basic", "Basic Sword", ["weapon"]),
+            Item("sword_basic", "Basic Sword", ["weapon"]),
+            Item("plate_armor", "Plate Armor", ["armor"])
+        ]
+        self.selected_slot = 0
+
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
-        
-        # Clear previous event log
         self.event_log = []
         
-        if key in ['up', 'down', 'left', 'right']:
-            # Handle movement
-            if self.move(key):
+        match key:
+            # Movement
+            case 'up' | 'down' | 'left' | 'right':
+                if self.move(key):
+                    self.event_log.append([
+                        {"text": "Player ", "color": "#ffffff"},
+                        {"text": "moved ", "color": "#ffff00"}, 
+                        {"text": key, "color": "#00ff00"}
+                    ])
+            
+            # Inventory navigation
+            case 'z':
+                self.selected_slot = (self.selected_slot - 1) if self.selected_slot > 0 else max(len(self.inventory) - 1, 0)
                 self.event_log.append([
-                    {"text": "Player ", "color": "#ffffff"},
-                    {"text": "moved ", "color": "#ffff00"}, 
-                    {"text": key, "color": "#00ff00"}
+                    {"text": "Selected inventory slot ", "color": "#ffffff"},
+                    {"text": str(self.selected_slot), "color": "#00ff00"}
                 ])
                 
-        # Add other key handlers here (combat etc)
+            case 'x':
+                self.selected_slot = (self.selected_slot + 1) if self.selected_slot < len(self.inventory) - 1 else 0
+                self.event_log.append([
+                    {"text": "Selected inventory slot ", "color": "#ffffff"},
+                    {"text": str(self.selected_slot), "color": "#00ff00"}
+                ])
                 
+            # Item usage
+            case 'f':
+                if 0 <= self.selected_slot < len(self.inventory):
+                    self.use_item(self.selected_slot)
+
+            # Quick unequip
+            case '1' | '2' | '3' as slot_key:
+                slot_mapping = {
+                    '1': 'weapon',
+                    '2': 'armor', 
+                    '3': 'amulet'
+                }
+                slot_name = slot_mapping[slot_key]
+                if self.equipment_slots[slot_name]:
+                    item = self.equipment_slots[slot_name]
+                    self.equipment_slots[slot_name] = None
+                    self.event_log.append([
+                        {"text": f"Unequipped {item.name} from {slot_name} slot", "color": "#ffff00"}
+                    ])
+        
         return self.get_state()
 
     def get_state(self) -> dict:
         """Return complete game state"""
         return {
             "event_log": self.event_log,
-            "inventory": "Inventory items", 
+            "inventory_lines": self.get_inventory_display(),
             "enemy_name": self.enemy["name"],
             "enemy_hp": self.enemy["hp"],
             "enemy_max_hp": self.enemy["max_hp"],
@@ -137,13 +187,72 @@ class GameSession:
         visible_map = []
 
         for y in range(self.player_position[0] - half_height, 
-                      self.player_position[0] + half_height + 1):
+                        self.player_position[0] + half_height + 1):
             row = []
             for x in range(self.player_position[1] - half_width,
-                         self.player_position[1] + half_width + 1):
+                            self.player_position[1] + half_width + 1):
                 if 0 <= y < len(self.game_map) and 0 <= x < len(self.game_map[0]):
                     row.append(self.game_map[y][x])
                 else:
                     row.append({"char": " ", "color": "black"})
             visible_map.append(row)
         return visible_map
+
+    def use_item(self, slot: int):
+        item = self.inventory[slot]
+        
+        if item.weapon and "weapon" in self.equipment_slots:
+            # Handle weapon equip/unequip
+            if self.equipment_slots["weapon"] == item:
+                self.equipment_slots["weapon"] = None
+                self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
+            else:
+                self.equipment_slots["weapon"] = item
+                self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
+                
+        elif item.armor and "armor" in self.equipment_slots:
+            # Handle armor equip/unequip
+            if self.equipment_slots["armor"] == item:
+                self.equipment_slots["armor"] = None 
+                self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
+            else:
+                self.equipment_slots["armor"] = item
+                self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
+
+    def get_inventory_display(self) -> List[Dict]:
+        """Return formatted inventory display with colors"""
+        lines = []
+        
+        # Equipment header
+        lines.append([{"text": "=== Equipment ===\n", "color": "#ffff00"}])
+        
+        # Equipment slots with numbers
+        slot_numbers = {'weapon': '1', 'armor': '2', 'amulet': '3'}
+        for slot, item in self.equipment_slots.items():
+            slot_text = [
+                {"text": f"[{slot_numbers[slot]}] ", "color": "#00ff00"},
+                {"text": f"{slot}: ", "color": "#ffffff"},
+            ]
+            if item:
+                slot_text.append({"text": item.name, "color": item.color})
+            else:
+                slot_text.append({"text": "empty", "color": "#666666"})
+            lines.append(slot_text)
+        
+        # Inventory header
+        lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
+        
+        # Inventory items
+        for i, item in enumerate(self.inventory):
+            prefix = ">" if i == self.selected_slot else " "
+            item_parts = [
+                {"text": prefix, "color": "#00ff00" if i == self.selected_slot else "#ffffff"},
+                {"text": " " + item.name, "color": item.color}
+            ]
+            if item.weapon:
+                item_parts.append({"text": f" - DMG: {item.weapon.damage}", "color": "#ff0000"})
+            if item.armor:
+                item_parts.append({"text": f" - DEF: {item.armor.defense}", "color": "#00ffff"})
+            lines.append(item_parts)
+        
+        return lines
