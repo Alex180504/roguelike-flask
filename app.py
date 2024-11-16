@@ -206,8 +206,8 @@ def handle_disconnect():
         if user_id in active_sessions:
             del active_sessions[user_id]
 
-@socketio.on('move', namespace='/play')
-def handle_move(data):
+@socketio.on('input', namespace='/play')
+def handle_input(data):
     if 'user_id' not in session:
         return
     
@@ -216,34 +216,18 @@ def handle_move(data):
         return
         
     game_session = active_sessions[user_id]
-    direction = data.get('direction')
+    key = data.get('direction')
     width = data.get('width')
     height = data.get('height')
+
+    # Get game state after processing key
+    state = game_session.handle_key(key)
     
-    if game_session.move(direction):
-        visible_map = game_session.get_visible_map(width, height)  # Pass raw dimensions
-        emit('update', {
-            "game_display": visible_map,
-            "event_log": [
-                {"text": "Player ", "color": "#ffffff"},
-                {"text": "moved ", "color": "#ffff00"},
-                {"text": direction, "color": "#00ff00"}
-            ],
-            "inventory": "Inventory items",
-            "enemy_name": "None",
-            "enemy_hp": 0,
-            "enemy_max_hp": 0,
-            "enemy_stamina": 0,
-            "enemy_max_stamina": 0,
-            "player_hp": game_session.hp,
-            "player_max_hp": game_session.max_hp,
-            "player_stamina": game_session.stamina,
-            "player_max_stamina": game_session.max_stamina,
-            "xp": game_session.xp,
-            "xp_to_next_level": 100,
-            "character_level": game_session.level,
-            "dungeon_level": game_session.dungeon_level
-        })
+    # Add visible map to state
+    state["game_display"] = game_session.get_visible_map(width, height)
+    
+    # Emit updated state
+    emit('update', state)
 
 
 if __name__ == "__main__":

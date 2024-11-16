@@ -62,6 +62,54 @@ class GameSession:
         self.xp = 0
         self.level = 1
         self.dungeon_level = 1
+
+        self.event_log = []
+        self.enemy = {
+            "name": "None",
+            "hp": 0,
+            "max_hp": 0,
+            "stamina": 0, 
+            "max_stamina": 0
+        }
+
+    def handle_key(self, key: str) -> dict:
+        """Process a keypress and return updated game state"""
+        
+        # Clear previous event log
+        self.event_log = []
+        
+        if key in ['up', 'down', 'left', 'right']:
+            # Handle movement
+            if self.move(key):
+                self.event_log.append([
+                    {"text": "Player ", "color": "#ffffff"},
+                    {"text": "moved ", "color": "#ffff00"}, 
+                    {"text": key, "color": "#00ff00"}
+                ])
+                
+        # Add other key handlers here (combat etc)
+                
+        return self.get_state()
+
+    def get_state(self) -> dict:
+        """Return complete game state"""
+        return {
+            "event_log": self.event_log,
+            "inventory": "Inventory items", 
+            "enemy_name": self.enemy["name"],
+            "enemy_hp": self.enemy["hp"],
+            "enemy_max_hp": self.enemy["max_hp"],
+            "enemy_stamina": self.enemy["stamina"],
+            "enemy_max_stamina": self.enemy["max_stamina"],
+            "player_hp": self.hp,
+            "player_max_hp": self.max_hp,
+            "player_stamina": self.stamina, 
+            "player_max_stamina": self.max_stamina,
+            "xp": self.xp,
+            "xp_to_next_level": 100,
+            "character_level": self.level,
+            "dungeon_level": self.dungeon_level
+        }
         
     def move(self, direction: str) -> bool:
         new_position = self.player_position.copy()

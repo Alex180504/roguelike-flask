@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     window.addEventListener('resize', () => {
         mapDimensions = calculateMapDimensions();
         // Request new map with updated dimensions
-        socket.emit('move', {
+        socket.emit('input', {
             direction: null,
             width: mapDimensions.width,
             height: mapDimensions.height
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'd': case 'ArrowRight': direction = 'right'; break;
             default: return;
         }
-        socket.emit('move', {
+        socket.emit('input', {
             direction: direction,
             width: mapDimensions.width,  
             height: mapDimensions.height
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         console.log('Connected to game server');
         // Send initial dimensions immediately after connecting
         const dims = calculateMapDimensions();
-        socket.emit('move', {
+        socket.emit('input', {
             direction: null,
             width: dims.width,
             height: dims.height 
@@ -83,37 +83,25 @@ document.addEventListener('DOMContentLoaded', (event) => {
     
         // Update event log
         const eventLog = document.getElementById('event-log');
-        if (data.event_log) {
-            const msgElement = document.createElement('p');
-            msgElement.className = 'event-message new';
-            
-            // Handle array of colored text segments
-            if (Array.isArray(data.event_log)) {
-                data.event_log.forEach(segment => {
-                    const span = document.createElement('span');
-                    span.textContent = segment.text;
-                    if (segment.color) {
-                        span.style.color = segment.color;
-                    }
-                    msgElement.appendChild(span);
-                });
-            }
-            // Handle single object format
-            else if (typeof data.event_log === 'object' && data.event_log.text) {
-                const span = document.createElement('span');
-                span.textContent = data.event_log.text;
-                if (data.event_log.color) {
-                    span.style.color = data.event_log.color;
+        if (data.event_log && data.event_log.length > 0) {
+            data.event_log.forEach(logEntry => {
+                const msgElement = document.createElement('p');
+                msgElement.className = 'event-message new';
+                
+                // Each log entry is an array of colored text segments
+                if (Array.isArray(logEntry)) {
+                    logEntry.forEach(segment => {
+                        const span = document.createElement('span');
+                        span.textContent = segment.text;
+                        if (segment.color) {
+                            span.style.color = segment.color;
+                        }
+                        msgElement.appendChild(span);
+                    });
+                    // Add message to log
+                    eventLog.insertBefore(msgElement, eventLog.firstChild);
                 }
-                msgElement.appendChild(span);
-            }
-            // Handle plain text
-            else {
-                msgElement.textContent = data.event_log;
-            }
-    
-            // Add to log
-            eventLog.insertBefore(msgElement, eventLog.firstChild);
+            });
             
             // Limit log size
             while (eventLog.children.length > 100) {
