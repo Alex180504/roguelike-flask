@@ -64,12 +64,9 @@ document.addEventListener('DOMContentLoaded', (event) => {
             height: dims.height 
         });
     });
-    
-    socket.on('response', (data) => {
-        console.log(data.message);
-    });
 
     socket.on('update', (data) => {
+        // Update game display
         const gameDisplay = document.getElementById('game-display');
         gameDisplay.innerHTML = '';
         
@@ -83,9 +80,53 @@ document.addEventListener('DOMContentLoaded', (event) => {
             });
             gameDisplay.appendChild(rowElement);
         });
+    
+        // Update event log
+        const eventLog = document.getElementById('event-log');
+        if (data.event_log) {
+            const msgElement = document.createElement('p');
+            msgElement.className = 'event-message new';
+            
+            // Handle array of colored text segments
+            if (Array.isArray(data.event_log)) {
+                data.event_log.forEach(segment => {
+                    const span = document.createElement('span');
+                    span.textContent = segment.text;
+                    if (segment.color) {
+                        span.style.color = segment.color;
+                    }
+                    msgElement.appendChild(span);
+                });
+            }
+            // Handle single object format
+            else if (typeof data.event_log === 'object' && data.event_log.text) {
+                const span = document.createElement('span');
+                span.textContent = data.event_log.text;
+                if (data.event_log.color) {
+                    span.style.color = data.event_log.color;
+                }
+                msgElement.appendChild(span);
+            }
+            // Handle plain text
+            else {
+                msgElement.textContent = data.event_log;
+            }
+    
+            // Add to log
+            eventLog.insertBefore(msgElement, eventLog.firstChild);
+            
+            // Limit log size
+            while (eventLog.children.length > 100) {
+                eventLog.removeChild(eventLog.lastChild);
+            }
+            
+            // Update message styling
+            Array.from(eventLog.getElementsByClassName('new'))
+                .slice(1)
+                .forEach(el => el.classList.remove('new'));
+        }
 
         // Update other UI elements
-        document.getElementById('event-log').textContent = data.event_log;
         document.getElementById('inventory').textContent = data.inventory;
         document.getElementById('enemy-info').textContent = 
             `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
@@ -93,27 +134,3 @@ document.addEventListener('DOMContentLoaded', (event) => {
             `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
     });
 });
-
-// CREDIT: https://stackoverflow.com/users/86421/jeff
-// SOURCE: https://stackoverflow.com/questions/783899/how-can-i-count-text-lines-inside-an-dom-element-can-i
-function countLines(target) {
-    var style = window.getComputedStyle(target, null);
-    var height = parseInt(style.getPropertyValue("height"));
-    var font_size = parseInt(style.getPropertyValue("font-size"));
-    var line_height = parseInt(style.getPropertyValue("line-height"));
-    var box_sizing = style.getPropertyValue("box-sizing");
-
-    if(isNaN(line_height)) line_height = font_size * 1.2;
-
-    if(box_sizing=='border-box')
-    {
-        var padding_top = parseInt(style.getPropertyValue("padding-top"));
-        var padding_bottom = parseInt(style.getPropertyValue("padding-bottom"));
-        var border_top = parseInt(style.getPropertyValue("border-top-width"));
-        var border_bottom = parseInt(style.getPropertyValue("border-bottom-width"));
-        height = height - padding_top - padding_bottom - border_top - border_bottom
-    }
-    var lines = Math.ceil(height / line_height);    
-    return lines;
-}
-// END CREDIT

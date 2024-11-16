@@ -110,3 +110,42 @@
     border-top: 2px solid #444;
     margin-top: 10px;
 }
+
+.event-log {
+    background-color: #222;
+    width: 200px;
+    padding: 10px;
+    border-right: 2px solid #444;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-log h2 {
+    margin: 0 0 10px 0;
+}
+
+#event-log {
+    flex-grow: 1;
+    overflow-y: scroll;
+    margin: 0;
+    padding-right: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    
+    /* Hide scrollbar but keep functionality */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+}
+
+#event-log::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera */
+}
+
+.event-message {
+    margin: 0 0 5px 0;
+    color: #ccc;
+}
+
+.event-message.new {
+    color: #fff;
+}

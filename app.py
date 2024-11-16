@@ -217,14 +217,18 @@ def handle_move(data):
         
     game_session = active_sessions[user_id]
     direction = data.get('direction')
-    width = data.get('width')  # Now getting exact character counts
+    width = data.get('width')
     height = data.get('height')
     
     if game_session.move(direction):
         visible_map = game_session.get_visible_map(width, height)  # Pass raw dimensions
         emit('update', {
             "game_display": visible_map,
-            "event_log": "Player moved " + direction,
+            "event_log": [
+                {"text": "Player ", "color": "#ffffff"},
+                {"text": "moved ", "color": "#ffff00"},
+                {"text": direction, "color": "#00ff00"}
+            ],
             "inventory": "Inventory items",
             "enemy_name": "None",
             "enemy_hp": 0,
