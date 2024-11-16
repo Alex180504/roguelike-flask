@@ -1,13 +1,79 @@
 document.addEventListener('DOMContentLoaded', (event) => {
     const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port + '/play');
 
-    socket.on('response', (data) => {
-        console.log(data.message);
+    // Calculate visible map size based on container and font size
+    function calculateMapDimensions() {
+        const gameScreen = document.querySelector('.game-screen');
+        const display = document.querySelector('.ascii-display');
+        const style = window.getComputedStyle(display);
+        
+        // Get font dimensions in pixels
+        const fontSize = parseInt(style.fontSize);
+        const charWidth = fontSize * 0.6;
+        const charHeight = fontSize;
+        
+        // Calculate available space accounting for padding
+        const availWidth = gameScreen.clientWidth - 20; // 10px padding on each side
+        const availHeight = gameScreen.clientHeight - 20;
+        
+        // Calculate characters that can fit
+        const cols = Math.floor(availWidth / charWidth);
+        const rows = Math.floor(availHeight / charHeight);
+        
+        return {width: cols, height: rows};
+    }
+
+    let mapDimensions = calculateMapDimensions();
+
+    // Update dimensions on resize
+    window.addEventListener('resize', () => {
+        mapDimensions = calculateMapDimensions();
+        // Request new map with updated dimensions
+        socket.emit('input', {
+            action: null,
+            width: mapDimensions.width,
+            height: mapDimensions.height
+        });
+    });
+
+    // Handle key events
+    document.addEventListener('keydown', (event) => {
+        let action;
+        switch (event.key) {
+            case 'w': case 'ArrowUp': action = 'up'; break;
+            case 'a': case 'ArrowLeft': action = 'left'; break;
+            case 's': case 'ArrowDown': action = 'down'; break;
+            case 'd': case 'ArrowRight': action = 'right'; break;
+            case 'z': action = 'z'; break;
+            case 'x': action = 'x'; break;
+            case 'f': action = 'f'; break;
+            case '1': case '2': case '3': action = event.key; break;
+            default: return;
+        }
+        socket.emit('input', {
+            action: action,
+            width: mapDimensions.width,  
+            height: mapDimensions.height
+        });
+    });
+
+    // Connection handling
+    socket.on('connect', () => {
+        console.log('Connected to game server');
+        // Send initial dimensions immediately after connecting
+        const dims = calculateMapDimensions();
+        socket.emit('input', {
+            action: null,
+            width: dims.width,
+            height: dims.height 
+        });
     });
 
     socket.on('update', (data) => {
+        // Update game display
         const gameDisplay = document.getElementById('game-display');
         gameDisplay.innerHTML = '';
+        
         data.game_display.forEach(row => {
             const rowElement = document.createElement('div');
             row.forEach(cell => {
@@ -18,98 +84,62 @@ document.addEventListener('DOMContentLoaded', (event) => {
             });
             gameDisplay.appendChild(rowElement);
         });
-
+    
+        // Update event log
         const eventLog = document.getElementById('event-log');
-
-        const newEvent = document.createElement('p');
-        newEvent.innerHTML = data.event_log.split(' ').map(word => {
-            if (word.startsWith('#')) {
-                const color = word.substring(1);
-                return `<span style="color:${color}">${word}</span>`;
+        if (data.event_log && data.event_log.length > 0) {
+            data.event_log.forEach(logEntry => {
+                const msgElement = document.createElement('p');
+                msgElement.className = 'event-message new';
+                
+                // Each log entry is an array of colored text segments
+                if (Array.isArray(logEntry)) {
+                    logEntry.forEach(segment => {
+                        const span = document.createElement('span');
+                        span.textContent = segment.text;
+                        if (segment.color) {
+                            span.style.color = segment.color;
+                        }
+                        msgElement.appendChild(span);
+                    });
+                    // Add message to log
+                    eventLog.insertBefore(msgElement, eventLog.firstChild);
+                }
+            });
+            
+            // Limit log size
+            while (eventLog.children.length > 100) {
+                eventLog.removeChild(eventLog.lastChild);
             }
-            return word;
-        }).join(' ');
-        eventLog.prepend(newEvent);
-
-        // Calculate maxEntries based on the current height and font size
-        const eventLogHeight = document.getElementsByClassName('event-log')[0].clientHeight;
-        const fontSize = parseFloat(window.getComputedStyle(eventLog).fontSize);
-        const lineHeight = fontSize * 2.7; // Assuming line height is 1.2 times the font size
-        const maxLines = Math.floor(eventLogHeight / lineHeight);
-
-        // Calculate the total number of lines in the event log
-        let totalLines = 0;
-        Array.from(eventLog.children).forEach(child => {
-            totalLines += countLines(child);
-        });
-
-        // Limit the number of lines in the event log
-        while (totalLines > maxLines) {
-            const firstChild = eventLog.lastChild;
-            totalLines -= countLines(firstChild);
-            eventLog.removeChild(firstChild);
+            
+            // Update message styling
+            Array.from(eventLog.getElementsByClassName('new'))
+                .slice(1)
+                .forEach(el => el.classList.remove('new'));
         }
 
+        // Update other UI elements
         document.getElementById('inventory').textContent = data.inventory;
-        document.getElementById('enemy-info').textContent = `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
-        document.getElementById('player-info').textContent = `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
-    });
-
-    document.addEventListener('keydown', (event) => {
-        let direction;
-        switch (event.key) {
-            case 'w':
-            case 'ArrowUp':
-                direction = 'up';
-                break;
-            case 'a':
-            case 'ArrowLeft':
-                direction = 'left';
-                break;
-            case 's':
-            case 'ArrowDown':
-                direction = 'down';
-                break;
-            case 'd':
-            case 'ArrowRight':
-                direction = 'right';
-                break;
-            default:
-                return; // Ignore other keys
-        }
-
-        const gameScreen = document.getElementsByClassName('game-screen')[0];
-        const width = gameScreen.clientWidth;
-        const height = gameScreen.clientHeight;
-
-        socket.emit('move', { direction: direction, width: width, height: height });
-    });
-
-    window.addEventListener('beforeunload', () => {
-        socket.disconnect();
+        document.getElementById('enemy-info').textContent = 
+            `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
+        document.getElementById('player-info').textContent = 
+            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
+        
+        const inventory = document.getElementById('inventory');
+        inventory.innerHTML = '';
+        
+        data.inventory_lines.forEach(line => {
+            const p = document.createElement('p');
+            if (Array.isArray(line)) {
+                line.forEach(segment => {
+                    const span = document.createElement('span');
+                    span.textContent = segment.text;
+                    span.style.color = segment.color;
+                    p.appendChild(span);
+                });
+            }
+            inventory.appendChild(p);
+    
+        });
     });
 });
-
-// CREDIT: https://stackoverflow.com/users/86421/jeff
-// SOURCE: https://stackoverflow.com/questions/783899/how-can-i-count-text-lines-inside-an-dom-element-can-i
-function countLines(target) {
-    var style = window.getComputedStyle(target, null);
-    var height = parseInt(style.getPropertyValue("height"));
-    var font_size = parseInt(style.getPropertyValue("font-size"));
-    var line_height = parseInt(style.getPropertyValue("line-height"));
-    var box_sizing = style.getPropertyValue("box-sizing");
-
-    if(isNaN(line_height)) line_height = font_size * 1.2;
-
-    if(box_sizing=='border-box')
-    {
-        var padding_top = parseInt(style.getPropertyValue("padding-top"));
-        var padding_bottom = parseInt(style.getPropertyValue("padding-bottom"));
-        var border_top = parseInt(style.getPropertyValue("border-top-width"));
-        var border_bottom = parseInt(style.getPropertyValue("border-bottom-width"));
-        height = height - padding_top - padding_bottom - border_top - border_bottom
-    }
-    var lines = Math.ceil(height / line_height);    
-    return lines;
-}
-// END CREDIT
