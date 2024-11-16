@@ -1,7 +1,8 @@
 from typing import Dict, List, Tuple
 from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY
-from logic.tiles import tiles, init_tiles
+from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
+from random import randint, choice
 
 class GameSession:
     def __init__(self, user_id: int, width: int = 800, height: int = 800):
@@ -10,10 +11,10 @@ class GameSession:
         # Create dungeon with larger rooms
         init_tiles()
         tile_mapping = {
-            FLOOR: tiles.get("tile_floor").__dict__,
-            WALL: tiles.get("tile_wall").__dict__,
-            DOOR: tiles.get("tile_door_closed").__dict__,
-            CORRIDOR: tiles.get("tile_floor").__dict__,
+            FLOOR: tiles.get("floor").__dict__,
+            WALL: tiles.get("wall").__dict__, 
+            DOOR: tiles.get("door_closed").__dict__,
+            CORRIDOR: tiles.get("floor").__dict__,
             EMPTY: {"char": " ", "color": "black", "is_walkable": False}
         }
 
@@ -55,7 +56,45 @@ class GameSession:
         first_room = generator.rooms[0]
         self.player_position = [first_room.y + 1, first_room.x + 1]
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
+        """Temporary test code"""
+        # Place test containers near player
+        chest_pos = (self.player_position[0] + 1, self.player_position[1] + 1)
+        barrel_pos = (self.player_position[0] + 1, self.player_position[1] + 2)
         
+        # Add chest - convert to dict for JSON serialization
+        chest = tiles.get("chest")
+        self.game_map[chest_pos[0]][chest_pos[1]] = {
+            "char": chest.char,
+            "color": chest.colour,
+            "is_walkable": chest.is_walkable,
+            "is_interactable": chest.is_interactable,
+            "is_transparent": chest.is_transparent,
+            "is_breakable": chest.is_breakable,
+            "modules": chest.modules,
+            "container": {
+                "capacity": chest.container.capacity,
+                "loot": chest.container.loot
+            } if chest.container else None
+        }
+        
+        # Add barrel - convert to dict for JSON serialization
+        barrel = tiles.get("barrel")
+        self.game_map[barrel_pos[0]][barrel_pos[1]] = {
+            "char": barrel.char,
+            "color": barrel.colour,
+            "is_walkable": barrel.is_walkable,
+            "is_interactable": barrel.is_interactable,
+            "is_transparent": barrel.is_transparent,
+            "is_breakable": barrel.is_breakable,
+            "modules": barrel.modules,
+            "container": {
+                "capacity": barrel.container.capacity,
+                "loot": barrel.container.loot
+            } if barrel.container else None
+        }
+
+        # TODO: Add object break handler, loot transfer code
+        """"/Temporary test code"""
         self.hp = 20
         self.max_hp = 20
         self.stamina = 10
@@ -256,3 +295,22 @@ class GameSession:
             lines.append(item_parts)
         
         return lines
+    
+    def break_container(self, x: int, y: int, tile: Tile):
+        """Handle breaking a container tile"""
+        if not tile.container:
+            return
+            
+        # Generate random loot from container
+        num_items = randint(1, tile.container.capacity)
+        for _ in range(num_items):
+            item_id = choice(tile.container.loot)
+            item = Item(item_id, name="", modules=[])
+            self.inventory.append(item)
+            
+            self.event_log.append([
+                {"text": f"Found {item.name} in {tile.id}!", "color": "#00ff00"}
+            ])
+
+        # Remove container tile
+        self.game_map[y][x] = tiles.get("tile_floor").__dict__

@@ -1,83 +1,91 @@
 {
     "floor": {
-      "id": "tile_floor",
       "char": ".",
       "colour": "#808080",
       "is_walkable": true,
       "is_interactable": false, 
       "is_transparent": true,
-      "is_breakable": false
+      "is_breakable": false,
+      "modules": []
     },
     "wall": {
-      "id": "tile_wall",
       "char": "#",
       "colour": "#d3d3d3",
       "is_walkable": false,
       "is_interactable": false,
       "is_transparent": false,
-      "is_breakable": true
+      "is_breakable": true,
+      "modules": []
     },
     "door_closed": {
-      "id": "tile_door_closed",
       "char": "+",
       "colour": "#8b4513",
       "is_walkable": false,
       "is_interactable": true,
       "is_transparent": false,
-      "is_breakable": true
+      "is_breakable": true,
+      "modules": []
     },
     "door_open": {
-      "id": "tile_door_open", 
       "char": "/",
       "colour": "#8b4513",
       "is_walkable": true,
       "is_interactable": true,
       "is_transparent": true,
-      "is_breakable": false
+      "is_breakable": false,
+      "modules": []
     },
     "stairs_down": {
-      "id": "tile_stairs_down",
       "char": ">",
       "colour": "#d3d3d3",
       "is_walkable": true,
       "is_interactable": true,
       "is_transparent": true,
-      "is_breakable": false
+      "is_breakable": false,
+      "modules": []
     },
     "stairs_up": {
-      "id": "tile_stairs_up",
       "char": "<",
       "colour": "#d3d3d3", 
       "is_walkable": true,
       "is_interactable": true,
       "is_transparent": true,
-      "is_breakable": false
-    },
-    "chest": {
-      "id": "tile_chest",
-      "char": "∏",
-      "colour": "#ffd700",
-      "is_walkable": false,
-      "is_interactable": true,
-      "is_transparent": true,
-      "is_breakable": true
+      "is_breakable": false,
+      "modules": []
     },
     "window": {
-      "id": "tile_window",
       "char": "☐",
       "colour": "#add8e6",
       "is_walkable": false,
       "is_interactable": false,
       "is_transparent": true,
-      "is_breakable": true
+      "is_breakable": false,
+      "modules": []
     },
     "barrel": {
-      "id": "tile_barrel",
-      "char": "○",
-      "colour": "#8b4513",
-      "is_walkable": false,
-      "is_interactable": true,
-      "is_transparent": true,
-      "is_breakable": true
+        "char": "○",
+        "colour": "#8b4513",
+        "is_walkable": false,
+        "is_interactable": true,
+        "is_transparent": true,
+        "is_breakable": true,
+        "modules": ["container"],
+        "container": {
+            "capacity": 3,
+            "loot": ["sword_basic", "plate_armor"]
+        }
+    },
+    "chest": {
+        "char": "∏",
+        "colour": "#ffd700",
+        "is_walkable": false,
+        "is_interactable": true,
+        "is_transparent": true,
+        "is_breakable": true,
+        "modules": ["container"],
+        "container": {
+            "capacity": 5,
+            "loot": ["magic_sword", "plate_armor"]
+        }
     }
   }

@@ -1,4 +1,7 @@
+from dataclasses import dataclass
 import json
+from typing import List, Optional, Dict
+from logic.items import Item
 
 # Global tile registry
 tiles = {}  # ID -> Tile object mapping
@@ -7,34 +10,64 @@ tile_ids = {}  # Name -> ID mapping
 def init_tiles():
     """Initialize tile registry from tiles.json"""
     global tiles, tile_ids
-    tiles.clear
-    tile_ids.clear
+    tiles.clear()
+    tile_ids.clear()
+    
     with open("data/tiles.json") as f:
         data = json.load(f)
         for tile_name, tile_data in data.items():
-            # Create new Tile object
+            # Create new Tile object with name as ID
             tile = Tile(
-                id=tile_data['id'],
+                id=tile_name,  # Use tile_name instead of id field
                 char=tile_data['char'],
                 colour=tile_data['colour'],
-                is_walkable=tile_data['is_walkable'],
-                is_interactable=tile_data['is_interactable'],
-                is_transparent=tile_data['is_transparent'],
-                is_breakable=tile_data['is_breakable']
+                modules=tile_data.get('modules', [])
             )
-            # Store in both registries
-            tiles[tile_data['id']] = tile
-            tile_ids[tile_name] = tile_data['id']
+            # Store in registries
+            tiles[tile_name] = tile
+            tile_ids[tile_name] = tile_name
+
+@dataclass
+class ContainerComponent:
+    capacity: int
+    loot: List[str]
 
 class Tile:
-    def __init__(self, id, char, colour, is_walkable, is_interactable, is_transparent, is_breakable):
+    def __init__(self, id: str, char: str, colour: str, modules: List[str]):
         self.id = id
         self.char = char 
         self.colour = colour
-        self.is_walkable = is_walkable
-        self.is_interactable = is_interactable
-        self.is_transparent = is_transparent
-        self.is_breakable = is_breakable
+        self.modules = modules
+        
+        # Optional components
+        self.container: Optional[ContainerComponent] = None
+        
+        # Properties initialized from JSON
+        self.is_walkable = False
+        self.is_interactable = False
+        self.is_transparent = True 
+        self.is_breakable = False
+        
+        self._init_from_json()
+    
+    def _init_from_json(self):
+        with open("data/tiles.json") as f:
+            data = json.load(f)
+            tile_data = data[self.id]
+            
+            # Core properties
+            self.is_walkable = tile_data['is_walkable']
+            self.is_interactable = tile_data['is_interactable'] 
+            self.is_transparent = tile_data['is_transparent']
+            self.is_breakable = tile_data['is_breakable']
+            
+            # Container component
+            if 'container' in self.modules:
+                container_data = tile_data['container']
+                self.container = ContainerComponent(
+                    capacity=container_data['capacity'],
+                    loot=container_data['loot']
+                )
     
     def __str__(self):
         return f"Tile(id={self.id}, char='{self.char}')"
