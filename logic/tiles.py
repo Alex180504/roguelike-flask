@@ -11,11 +11,23 @@ tile_ids = {}  # Name -> ID mapping
 class ContainerComponent:
     capacity: int
     loot: List[str]
+    
+    def to_dict(self) -> Dict:
+        return {
+            "capacity": self.capacity,
+            "loot": self.loot
+        }
 
 @dataclass 
 class BreakableComponent:
     hits_to_break: int
     current_hits: int = 0
+    
+    def to_dict(self) -> Dict:
+        return {
+            "hits_to_break": self.hits_to_break,
+            "current_hits": self.current_hits
+        }
 
 class Tile:
     def __init__(self, id: str, char: str, colour: str, modules: List[str]):
@@ -33,8 +45,44 @@ class Tile:
         self.is_interactable = False
         self.is_transparent = True
         
-        self._init_from_json()
+        self._init_from_json()  # Todo: merge init with from_json
         
+    @staticmethod
+    def from_json(tile_id: str) -> "Tile":
+        """Load tile from JSON by ID with all attributes"""
+        with open("data/tiles.json") as f:
+            data = json.load(f)
+            tile_data = data[tile_id]
+            
+            # Create tile with basic attributes
+            tile = Tile(
+                id=tile_id,
+                char=tile_data['char'],
+                colour=tile_data['colour'],
+                modules=tile_data.get('modules', [])
+            )
+            
+            # Core properties
+            tile.is_walkable = tile_data['is_walkable']
+            tile.is_interactable = tile_data['is_interactable']
+            tile.is_transparent = tile_data['is_transparent']
+            
+            # Optional components
+            if 'breakable' in tile.modules and 'breakable' in tile_data:
+                breakable_data = tile_data['breakable']
+                tile.breakable = BreakableComponent(
+                    hits_to_break=breakable_data['hits_to_break']
+                )
+                
+            if 'container' in tile.modules:
+                container_data = tile_data['container']
+                tile.container = ContainerComponent(
+                    capacity=container_data['capacity'],
+                    loot=container_data['loot']
+                )
+                
+            return tile
+
     def _init_from_json(self):
         with open("data/tiles.json") as f:
             data = json.load(f)

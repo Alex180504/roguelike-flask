@@ -2,19 +2,19 @@
     "sword_basic": {
         "name": "Basic Sword",
         "char": "†",
-        "color": "#silver",
+        "color": "#C0C0C0",
         "modules": ["weapon"],
         "weapon": {
-            "type": "sword",
+            "type": "sword", 
             "damage": 5,
             "crit_damage": 8,
             "crit_chance": 15
         }
     },
     "plate_armor": {
-        "name": "Plate Armor", 
-        "char": "[",
-        "color": "#gray",
+        "name": "Plate Armor",
+        "char": "[", 
+        "color": "#808080",
         "modules": ["armor"],
         "armor": {
             "type": "heavy",
@@ -25,12 +25,12 @@
     "magic_sword": {
         "name": "Enchanted Sword",
         "char": "⚔",
-        "color": "#blue",
+        "color": "#0000FF",
         "modules": ["weapon", "magic"],
         "weapon": {
             "type": "sword",
             "damage": 8,
-            "crit_damage": 12, 
+            "crit_damage": 12,
             "crit_chance": 20
         },
         "magic": {

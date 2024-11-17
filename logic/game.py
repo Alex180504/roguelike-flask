@@ -3,6 +3,7 @@ from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR
 from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
 from random import randint, choice
+import json
 
 class GameSession:
     def __init__(self, user_id: int, name: str = "Player", width: int = 800, height: int = 800):
@@ -66,7 +67,7 @@ class GameSession:
         chest = tiles.get("chest")
         self.game_map[chest_pos[0]][chest_pos[1]] = {
             "char": chest.char,
-            "color": chest.colour,
+            "color": chest.colour, 
             "is_walkable": chest.is_walkable,
             "modules": chest.modules,
             "breakable": {
@@ -79,13 +80,13 @@ class GameSession:
             } if chest.container else None
         }
 
-        # Add barrel
+        # Add barrel - using same dict structure
         barrel = tiles.get("barrel")
         self.game_map[barrel_pos[0]][barrel_pos[1]] = {
             "char": barrel.char,
             "color": barrel.colour,
-            "is_walkable": barrel.is_walkable, 
-            "modules": barrel.modules,
+            "is_walkable": barrel.is_walkable,
+            "modules": barrel.modules, 
             "breakable": {
                 "hits_to_break": barrel.breakable.hits_to_break,
                 "current_hits": 0
@@ -375,8 +376,10 @@ class GameSession:
         
         for _ in range(num_items):
             item_id = choice(container['loot'])
-            item = Item(item_id, name="", modules=[])
+            item = Item.from_json(item_id)  # Use factory method
             self.inventory.append(item)
             self.event_log.append([
-                {"text": f"Found {item.name}!", "color": "#00ff00"}
+                {"text": "Found ", "color": "#00ff00"},
+                {"text": f"{item.name} ", "color": item.color},
+                {"text": "!", "color": "#ffffff"}
             ])
