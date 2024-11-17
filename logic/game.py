@@ -5,8 +5,9 @@ from logic.items import Item
 from random import randint, choice
 
 class GameSession:
-    def __init__(self, user_id: int, width: int = 800, height: int = 800):
+    def __init__(self, user_id: int, name: str = "Player", width: int = 800, height: int = 800):
         self.user_id = user_id
+        self.player_name = name
         
         # Create dungeon with larger rooms
         init_tiles()
@@ -140,7 +141,7 @@ class GameSession:
             case 'up' | 'down' | 'left' | 'right':
                 if self.move(key):
                     self.event_log.append([
-                        {"text": "Player ", "color": "#ffffff"},
+                        {"text": f"{self.player_name} ", "color": "#ffffff"},
                         {"text": "moved ", "color": "#ffff00"}, 
                         {"text": key, "color": "#00ff00"}
                     ])
@@ -344,15 +345,15 @@ class GameSession:
         breakable = tile['breakable']
         breakable['current_hits'] += 1
         
+        # Show progress with player name
         self.event_log.append([
-            {"text": "Player punches ", "color": "#ffffff"},
+            {"text": f"{self.player_name} punches ", "color": "#ffffff"},
             {"text": f"{tile['char']}", "color": tile['color']}
-            #{"text": f" ({breakable['current_hits']}/{breakable['hits_to_break']})", "color": "#ffff00"}
         ])
         
         if breakable['current_hits'] >= breakable['hits_to_break']:
             self.event_log.append([
-                {"text": "Player breaks ", "color": "#ffffff"},
+                {"text": f"{self.player_name} breaks ", "color": "#ffffff"},
                 {"text": f"{tile['char']}", "color": tile['color']}
             ])
             if 'container' in tile.get('modules', []):
@@ -360,7 +361,7 @@ class GameSession:
             # Replace with floor
             self.game_map[y][x] = tiles.get("floor").__dict__
             return True
-            
+        
         return False
 
     def container_open(self, x: int, y: int):

@@ -140,8 +140,9 @@ def play():
         return redirect(url_for('login'))
         
     user_id = session['user_id']
+    character_name = session['username']  # TODO: Change to character namr after start page is implemented
     # Create new game session
-    game_session = GameSession(user_id)
+    game_session = GameSession(user_id, name=character_name)
     active_sessions[user_id] = game_session
     
     # Pass initial state to template
