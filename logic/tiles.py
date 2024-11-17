@@ -31,6 +31,8 @@ def init_tiles():
 class ContainerComponent:
     capacity: int
     loot: List[str]
+    hits_to_break: int
+    current_hits: int = 0
 
 class Tile:
     def __init__(self, id: str, char: str, colour: str, modules: List[str]):
@@ -66,7 +68,9 @@ class Tile:
                 container_data = tile_data['container']
                 self.container = ContainerComponent(
                     capacity=container_data['capacity'],
-                    loot=container_data['loot']
+                    loot=container_data['loot'],
+                    hits_to_break=container_data['hits_to_break'],
+                    current_hits=0
                 )
     
     def __str__(self):

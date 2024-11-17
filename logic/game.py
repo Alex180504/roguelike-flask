@@ -73,7 +73,9 @@ class GameSession:
             "modules": chest.modules,
             "container": {
                 "capacity": chest.container.capacity,
-                "loot": chest.container.loot
+                "loot": chest.container.loot,
+                "hits_to_break": chest.container.hits_to_break,
+                "current_hits": 0
             } if chest.container else None
         }
         
@@ -89,7 +91,9 @@ class GameSession:
             "modules": barrel.modules,
             "container": {
                 "capacity": barrel.container.capacity,
-                "loot": barrel.container.loot
+                "loot": barrel.container.loot,
+                "hits_to_break": barrel.container.hits_to_break,  # Fixed from chest.container
+                "current_hits": 0
             } if barrel.container else None
         }
 
@@ -122,11 +126,11 @@ class GameSession:
         self.selected_slot = 0
 
         # TESTING ONLY
-        self.inventory: List[Item] = [
-            Item("sword_basic", "Basic Sword", ["weapon"]),
-            Item("sword_basic", "Basic Sword", ["weapon"]),
-            Item("plate_armor", "Plate Armor", ["armor"])
-        ]
+        # self.inventory: List[Item] = [
+        #     Item("sword_basic", "Basic Sword", ["weapon"]),
+        #     Item("sword_basic", "Basic Sword", ["weapon"]),
+        #     Item("plate_armor", "Plate Armor", ["armor"])
+        # ]
         self.selected_slot = 0
 
     def handle_key(self, key: str) -> dict:
@@ -205,19 +209,55 @@ class GameSession:
         if direction == 'up':
             new_position[0] -= 1
         elif direction == 'down':
-            new_position[0] += 1
+            new_position[0] += 1  
         elif direction == 'left':
             new_position[1] -= 1
         elif direction == 'right':
             new_position[1] += 1
 
         # Check if movement is valid
-        if (0 <= new_position[0] < len(self.game_map) and 0 <= new_position[1] < len(self.game_map[0]) and self.game_map[new_position[0]][new_position[1]]['is_walkable'] != False):
-            # Update map
-            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": ".", "color": "white", "is_walkable": True}
-            self.player_position = new_position
-            self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow", "is_walkable": True}
-            return True
+        if (0 <= new_position[0] < len(self.game_map) and 
+            0 <= new_position[1] < len(self.game_map[0])):
+            
+            target_tile = self.game_map[new_position[0]][new_position[1]]
+            
+            # Handle container hits
+            if target_tile.get('container'):
+                container = target_tile['container']
+                container['current_hits'] += 1
+                
+                # Show progress
+                self.event_log.append([
+                    {"text": f"Container damaged! ({container['current_hits']}/{container['hits_to_break']})", 
+                    "color": "#ffff00"}
+                ])
+                
+                if container['current_hits'] >= container['hits_to_break']:
+                    # Break container and get loot
+                    num_items = randint(1, container['capacity'])
+                    for _ in range(num_items):
+                        item_id = choice(container['loot'])
+                        item = Item(item_id, name="", modules=[])
+                        self.inventory.append(item)
+                        self.event_log.append([
+                            {"text": f"Found {item.name}!", "color": "#00ff00"}
+                        ])
+                        
+                        # Replace with floor tile
+                        self.game_map[new_position[0]][new_position[1]] = tiles.get("floor").__dict__
+                return False
+
+            elif target_tile.get('is_walkable', False):
+                # Normal movement
+                self.game_map[self.player_position[0]][self.player_position[1]] = {
+                    "char": ".", "color": "white", "is_walkable": True
+                }
+                self.player_position = new_position
+                self.game_map[self.player_position[0]][self.player_position[1]] = {
+                    "char": "@", "color": "yellow", "is_walkable": True
+                }
+                return True
+                
         return False
 
     def get_visible_map(self, width: int, height: int) -> List[List[Dict]]:

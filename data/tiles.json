@@ -72,7 +72,8 @@
         "modules": ["container"],
         "container": {
             "capacity": 3,
-            "loot": ["sword_basic", "plate_armor"]
+            "loot": ["sword_basic", "plate_armor"],
+            "hits_to_break": 3
         }
     },
     "chest": {
@@ -85,7 +86,8 @@
         "modules": ["container"],
         "container": {
             "capacity": 5,
-            "loot": ["magic_sword", "plate_armor"]
+            "loot": ["magic_sword", "plate_armor"],
+            "hits_to_break": 1
         }
     }
   }
