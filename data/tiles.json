@@ -1,93 +1,88 @@
 {
-    "floor": {
-      "char": ".",
-      "colour": "#808080",
-      "is_walkable": true,
-      "is_interactable": false, 
-      "is_transparent": true,
-      "is_breakable": false,
-      "modules": []
-    },
-    "wall": {
-      "char": "#",
-      "colour": "#d3d3d3",
-      "is_walkable": false,
-      "is_interactable": false,
-      "is_transparent": false,
-      "is_breakable": true,
-      "modules": []
-    },
-    "door_closed": {
-      "char": "+",
+  "floor": {
+    "char": ".",
+    "colour": "#808080",
+    "is_walkable": true,
+    "is_interactable": false, 
+    "is_transparent": true,
+    "modules": []
+  },
+  "wall": {
+    "char": "#",
+    "colour": "#d3d3d3",
+    "is_walkable": false,
+    "is_interactable": false,
+    "is_transparent": false,
+    "modules": []
+  },
+  "door_closed": {
+    "char": "+",
+    "colour": "#8b4513",
+    "is_walkable": false,
+    "is_interactable": true,
+    "is_transparent": false,
+    "modules": []
+  },
+  "door_open": {
+    "char": "/",
+    "colour": "#8b4513",
+    "is_walkable": true,
+    "is_interactable": true,
+    "is_transparent": true,
+    "modules": []
+  },
+  "stairs_down": {
+    "char": ">",
+    "colour": "#d3d3d3",
+    "is_walkable": true,
+    "is_interactable": true,
+    "is_transparent": true,
+    "modules": []
+  },
+  "stairs_up": {
+    "char": "<",
+    "colour": "#d3d3d3", 
+    "is_walkable": true,
+    "is_interactable": true,
+    "is_transparent": true,
+    "modules": []
+  },
+  "window": {
+    "char": "☐",
+    "colour": "#add8e6",
+    "is_walkable": false,
+    "is_interactable": false,
+    "is_transparent": true,
+    "modules": []
+  },
+  "barrel": {
+      "char": "○",
       "colour": "#8b4513",
       "is_walkable": false,
       "is_interactable": true,
-      "is_transparent": false,
-      "is_breakable": true,
-      "modules": []
-    },
-    "door_open": {
-      "char": "/",
-      "colour": "#8b4513",
-      "is_walkable": true,
-      "is_interactable": true,
       "is_transparent": true,
-      "is_breakable": false,
-      "modules": []
-    },
-    "stairs_down": {
-      "char": ">",
-      "colour": "#d3d3d3",
-      "is_walkable": true,
-      "is_interactable": true,
-      "is_transparent": true,
-      "is_breakable": false,
-      "modules": []
-    },
-    "stairs_up": {
-      "char": "<",
-      "colour": "#d3d3d3", 
-      "is_walkable": true,
-      "is_interactable": true,
-      "is_transparent": true,
-      "is_breakable": false,
-      "modules": []
-    },
-    "window": {
-      "char": "☐",
-      "colour": "#add8e6",
+      "modules": ["container", "breakable"],
+      "container": {
+          "capacity": 3,
+          "loot": ["sword_basic", "plate_armor"]
+      },
+      "breakable": {
+          "hits_to_break": 3
+      }
+  },
+  "chest": {
+      "char": "∏",
+      "colour": "#ffd700",
       "is_walkable": false,
-      "is_interactable": false,
+      "is_interactable": true,
       "is_transparent": true,
-      "is_breakable": false,
-      "modules": []
-    },
-    "barrel": {
-        "char": "○",
-        "colour": "#8b4513",
-        "is_walkable": false,
-        "is_interactable": true,
-        "is_transparent": true,
-        "is_breakable": true,
-        "modules": ["container"],
-        "container": {
-            "capacity": 3,
-            "loot": ["sword_basic", "plate_armor"],
-            "hits_to_break": 3
-        }
-    },
-    "chest": {
-        "char": "∏",
-        "colour": "#ffd700",
-        "is_walkable": false,
-        "is_interactable": true,
-        "is_transparent": true,
-        "is_breakable": true,
-        "modules": ["container"],
-        "container": {
-            "capacity": 5,
-            "loot": ["magic_sword", "plate_armor"],
-            "hits_to_break": 1
-        }
-    }
+      "modules": ["container", "breakable"],
+      "container": {
+          "capacity": 5,
+          "loot": ["magic_sword", "plate_armor"]
+      },
+      "breakable": {
+          "hits_to_break": 1
+      }
   }
+}

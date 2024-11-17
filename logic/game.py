@@ -61,39 +61,37 @@ class GameSession:
         chest_pos = (self.player_position[0] + 1, self.player_position[1] + 1)
         barrel_pos = (self.player_position[0] + 1, self.player_position[1] + 2)
         
-        # Add chest - convert to dict for JSON serialization
+        # Add chest - convert to dict for JSON serialization 
         chest = tiles.get("chest")
         self.game_map[chest_pos[0]][chest_pos[1]] = {
             "char": chest.char,
             "color": chest.colour,
             "is_walkable": chest.is_walkable,
-            "is_interactable": chest.is_interactable,
-            "is_transparent": chest.is_transparent,
-            "is_breakable": chest.is_breakable,
             "modules": chest.modules,
+            "breakable": {
+                "hits_to_break": chest.breakable.hits_to_break,
+                "current_hits": 0
+            } if chest.breakable else None,
             "container": {
                 "capacity": chest.container.capacity,
-                "loot": chest.container.loot,
-                "hits_to_break": chest.container.hits_to_break,
-                "current_hits": 0
+                "loot": chest.container.loot
             } if chest.container else None
         }
-        
-        # Add barrel - convert to dict for JSON serialization
+
+        # Add barrel
         barrel = tiles.get("barrel")
         self.game_map[barrel_pos[0]][barrel_pos[1]] = {
             "char": barrel.char,
             "color": barrel.colour,
-            "is_walkable": barrel.is_walkable,
-            "is_interactable": barrel.is_interactable,
-            "is_transparent": barrel.is_transparent,
-            "is_breakable": barrel.is_breakable,
+            "is_walkable": barrel.is_walkable, 
             "modules": barrel.modules,
+            "breakable": {
+                "hits_to_break": barrel.breakable.hits_to_break,
+                "current_hits": 0
+            } if barrel.breakable else None,
             "container": {
                 "capacity": barrel.container.capacity,
-                "loot": barrel.container.loot,
-                "hits_to_break": barrel.container.hits_to_break,  # Fixed from chest.container
-                "current_hits": 0
+                "loot": barrel.container.loot
             } if barrel.container else None
         }
 
@@ -221,33 +219,13 @@ class GameSession:
             
             target_tile = self.game_map[new_position[0]][new_position[1]]
             
-            # Handle container hits
-            if target_tile.get('container'):
-                container = target_tile['container']
-                container['current_hits'] += 1
-                
-                # Show progress
-                self.event_log.append([
-                    {"text": f"Container damaged! ({container['current_hits']}/{container['hits_to_break']})", 
-                    "color": "#ffff00"}
-                ])
-                
-                if container['current_hits'] >= container['hits_to_break']:
-                    # Break container and get loot
-                    num_items = randint(1, container['capacity'])
-                    for _ in range(num_items):
-                        item_id = choice(container['loot'])
-                        item = Item(item_id, name="", modules=[])
-                        self.inventory.append(item)
-                        self.event_log.append([
-                            {"text": f"Found {item.name}!", "color": "#00ff00"}
-                        ])
-                        
-                        # Replace with floor tile
-                        self.game_map[new_position[0]][new_position[1]] = tiles.get("floor").__dict__
+            # Try to break tile
+            if 'breakable' in target_tile.get('modules', []):
+                self.tile_hit(new_position[1], new_position[0])
                 return False
 
-            elif target_tile.get('is_walkable', False):
+            # Handle movement
+            if target_tile.get('is_walkable', False):
                 # Normal movement
                 self.game_map[self.player_position[0]][self.player_position[1]] = {
                     "char": ".", "color": "white", "is_walkable": True
@@ -354,3 +332,50 @@ class GameSession:
 
         # Remove container tile
         self.game_map[y][x] = tiles.get("tile_floor").__dict__
+
+    def tile_hit(self, x: int, y: int) -> bool:
+        """Handle hitting a breakable tile
+        Returns True if tile was destroyed"""
+        tile = self.game_map[y][x]
+        
+        if not tile.get('breakable'):
+            return False
+            
+        breakable = tile['breakable']
+        breakable['current_hits'] += 1
+        
+        self.event_log.append([
+            {"text": "Player punches ", "color": "#ffffff"},
+            {"text": f"{tile['char']}", "color": tile['color']}
+            #{"text": f" ({breakable['current_hits']}/{breakable['hits_to_break']})", "color": "#ffff00"}
+        ])
+        
+        if breakable['current_hits'] >= breakable['hits_to_break']:
+            self.event_log.append([
+                {"text": "Player breaks ", "color": "#ffffff"},
+                {"text": f"{tile['char']}", "color": tile['color']}
+            ])
+            if 'container' in tile.get('modules', []):
+                self.container_open(x, y)
+            # Replace with floor
+            self.game_map[y][x] = tiles.get("floor").__dict__
+            return True
+            
+        return False
+
+    def container_open(self, x: int, y: int):
+        """Handle opening a container and transferring loot"""
+        tile = self.game_map[y][x]
+        if not tile.get('container'):
+            return
+            
+        container = tile['container']
+        num_items = randint(1, container['capacity'])
+        
+        for _ in range(num_items):
+            item_id = choice(container['loot'])
+            item = Item(item_id, name="", modules=[])
+            self.inventory.append(item)
+            self.event_log.append([
+                {"text": f"Found {item.name}!", "color": "#00ff00"}
+            ])
