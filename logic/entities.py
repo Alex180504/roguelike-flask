@@ -19,6 +19,7 @@ class MeleeCombatComponent:
     defense: int = 0
     in_combat: bool = False
     combat_target: Optional[Tuple[int, int]] = None
+    aggro_range: int = 5  # Default aggro range
     
     def can_attack(self, attacker_pos: List[int], target_pos: List[int]) -> bool:
         """Check if target is in attack range (adjacent horizontally/vertically)"""
@@ -63,6 +64,11 @@ class MeleeCombatComponent:
             "defense": self.defense,
             "in_combat": self.in_combat
         }
+
+    def is_target_in_range(self, my_pos: List[int], target_pos: List[int]) -> bool:
+        """Check if target is within aggro range using Manhattan distance"""
+        dist = abs(my_pos[0] - target_pos[0]) + abs(my_pos[1] - target_pos[1])
+        return dist <= self.aggro_range
 
 @dataclass
 class InventoryComponent:
@@ -130,9 +136,6 @@ class Entity:
 
     def _init_from_json(self):
         """Load entity data from JSON"""
-        import sys
-        print(f"\n=== Initializing entity {self.id} ===", file=sys.stderr)
-        
         with open("data/entities.json") as f:
             data = json.load(f)
             if self.id not in data:
@@ -149,20 +152,17 @@ class Entity:
             
             # Update modules from JSON
             self.modules = entity_data.get('modules', self.modules)
-            print(f"Entity modules: {self.modules}", file=sys.stderr)
             
             # Optional components
             if 'combat' in self.modules and 'combat' in entity_data:
                 combat_data = entity_data['combat']
-                self.combat = MeleeCombatComponent(**combat_data)
-                print(f"Added combat component: {combat_data}", file=sys.stderr)
-                
-            if 'inventory' in self.modules and 'inventory' in entity_data:
-                inv_data = entity_data['inventory']
-                print(f"Adding inventory component: {inv_data}", file=sys.stderr)
-                self.inventory = InventoryComponent(**inv_data)
-                if self.inventory and self.inventory.items:
-                    print(f"Initial inventory items: {len(self.inventory.items)}", file=sys.stderr)
+                # Add debug print
+                print(f"Combat data: {combat_data}", file=sys.stderr)
+                self.combat = MeleeCombatComponent(
+                    damage=combat_data['damage'],
+                    defense=combat_data['defense'],
+                    aggro_range=combat_data.get('aggro_range', 5)  # Use get() with default
+                )
 
     def can_move_to(self, new_pos: List[int]) -> bool:
         """Check if entity can move to new position"""
@@ -234,6 +234,10 @@ class Entity:
         if self.combat.can_attack(self.position, player_pos):
             self.combat.in_combat = True
             self.combat.combat_target = tuple(player_pos)
+            return
+        
+        # Only path to player if within aggro range
+        if not self.combat.is_target_in_range(self.position, player_pos):
             return
             
         # Path to player

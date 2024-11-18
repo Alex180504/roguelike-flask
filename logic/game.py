@@ -1,4 +1,4 @@
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY
 from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
@@ -156,8 +156,14 @@ class GameSession:
         self.entities: List[Entity] = []
         set_game_map(self.game_map)  # Give entities access to map
         
-        # Add test goblin
-        goblin = Entity("goblin", "g", "#00ff00", [self.player_position[0]+3, self.player_position[1]], ["combat"])
+        # Add test goblin with correct starting position and modules
+        goblin = Entity(
+            "goblin",  # This will load stats from entities.json
+            "g", 
+            "#00ff00", 
+            [self.player_position[0]+3, self.player_position[1]], 
+            ["combat", "inventory"]  # All modules must be specified
+        )
         self.entities.append(goblin)
 
     def handle_key(self, key: str) -> dict:
@@ -211,25 +217,48 @@ class GameSession:
         
         return self.get_state()
 
+    def find_nearest_enemy(self) -> Optional[Entity]:
+        """Find the closest enemy to the player"""
+        if not self.entities:
+            return None
+            
+        nearest = None
+        min_dist = float('inf')
+        
+        for entity in self.entities:
+            dist = abs(entity.position[0] - self.player_position[0]) + \
+                   abs(entity.position[1] - self.player_position[1])
+            if dist < min_dist:
+                min_dist = dist
+                nearest = entity
+                
+        return nearest
+
     def get_state(self) -> dict:
         """Return complete game state"""
-        return {
+        # Find nearest enemy for stats display
+        nearest = self.find_nearest_enemy()
+        
+        state = {
             "event_log": self.event_log,
             "inventory_lines": self.get_inventory_display(),
-            "enemy_name": self.enemy["name"],
-            "enemy_hp": self.enemy["hp"],
-            "enemy_max_hp": self.enemy["max_hp"],
-            "enemy_stamina": self.enemy["stamina"],
-            "enemy_max_stamina": self.enemy["max_stamina"],
+            "enemy_name": nearest.char if nearest else "None",
+            "enemy_hp": nearest.hp if nearest else 0,
+            "enemy_max_hp": nearest.max_hp if nearest else 0,
+            "enemy_stamina": nearest.stamina if nearest else 0,
+            "enemy_max_stamina": nearest.max_stamina if nearest else 0,
             "player_hp": self.hp,
             "player_max_hp": self.max_hp,
-            "player_stamina": self.stamina, 
+            "player_stamina": self.stamina,
             "player_max_stamina": self.max_stamina,
             "xp": self.xp,
             "xp_to_next_level": 100,
             "character_level": self.level,
             "dungeon_level": self.dungeon_level
         }
+        
+        self.event_log = []  # Clear log after sending
+        return state
         
     def move(self, direction: str) -> bool:
         """Handle player movement"""
@@ -496,8 +525,13 @@ class GameSession:
             
             if not entity.combat:
                 continue
+
+            # Check if within aggro range first
+            if not entity.combat.is_target_in_range(entity.position, self.player_position):
+                print(f"Enemy not in aggro range ({entity.combat.aggro_range} tiles)")
+                continue
                 
-            # Check if already in combat
+            # Rest of entity update logic
             if entity.combat.in_combat:
                 if entity.combat.can_attack(entity.position, self.player_position):
                     print("In combat range, attacking")
@@ -506,20 +540,22 @@ class GameSession:
                     print("Lost combat target")
                     entity.combat.in_combat = False
                     entity.combat.combat_target = None
-                continue
+                    continue
                 
             # Try to enter combat
             if entity.combat.can_attack(entity.position, self.player_position):
-                print("Entering combat")
+                print("Entering combat") 
                 entity.combat.in_combat = True
                 entity.combat.combat_target = tuple(self.player_position)
                 self.resolve_combat(entity)
                 continue
-                
-            # Simple pathfinding - try to move closer to player
+
+            # Only pathfind if in aggro range
+            print("In aggro range, pathfinding to player")
             player_y, player_x = self.player_position
             entity_y, entity_x = entity.position
             
+            # Rest of pathfinding code remains the same...
             # Get valid moves
             moves = []
             for dy, dx in [(-1,0), (1,0), (0,-1), (0,1)]:
