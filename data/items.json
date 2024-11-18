@@ -24,7 +24,7 @@
     },
     "magic_sword": {
         "name": "Enchanted Sword",
-        "char": "⚔",
+        "char": "†",
         "color": "#0000FF",
         "modules": ["weapon", "magic"],
         "weapon": {

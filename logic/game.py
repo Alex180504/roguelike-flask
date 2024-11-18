@@ -4,6 +4,7 @@ from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
 from random import randint, choice
 import json
+from logic.entities import Entity, set_game_map, Player
 
 class GameSession:
     def __init__(self, user_id: int, name: str = "Player", width: int = 800, height: int = 800):
@@ -45,18 +46,33 @@ class GameSession:
         # Remove some dead ends
         #generator.pruneDeadends(2)
         
-        # Convert tiles to game map format
+        # Create floor tile template
+        self.floor_tile = {
+            "char": ".",
+            "color": "white",
+            "is_walkable": True,
+            "modules": []
+        }
+        
+        # Convert tiles to game map format - FIX DIMENSIONS
         self.game_map = []
         for y in range(height):
             row = []
             for x in range(width):
                 tile = generator.grid[x][y]
-                row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}))
+                if tile == FLOOR:
+                    row.append(self.floor_tile.copy())
+                else:
+                    row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}))
             self.game_map.append(row)
 
-        # Rest of initialization remains same as before
+        # Initialize player position
         first_room = generator.rooms[0]
         self.player_position = [first_room.y + 1, first_room.x + 1]
+        
+        print(f"Initial position: {self.player_position}")
+        print(f"Map dimensions: {len(self.game_map)}x{len(self.game_map[0])}")
+
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         """Temporary test code"""
         # Place test containers near player
@@ -133,6 +149,17 @@ class GameSession:
         # ]
         self.selected_slot = 0
 
+        # Create player entity
+        self.player = Player(name, self.player_position)
+        
+        # Entity management
+        self.entities: List[Entity] = []
+        set_game_map(self.game_map)  # Give entities access to map
+        
+        # Add test goblin
+        goblin = Entity("goblin", "g", "#00ff00", [self.player_position[0]+3, self.player_position[1]], ["combat"])
+        self.entities.append(goblin)
+
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
         self.event_log = []
@@ -205,46 +232,94 @@ class GameSession:
         }
         
     def move(self, direction: str) -> bool:
-        new_position = self.player_position.copy()
+        """Handle player movement"""
+        # Store old position for enemy pathfinding
+        old_position = self.player_position.copy()
+        
+        # Calculate new position
+        new_position = old_position.copy()
         if direction == 'up':
             new_position[0] -= 1
         elif direction == 'down':
-            new_position[0] += 1  
+            new_position[0] += 1
         elif direction == 'left':
             new_position[1] -= 1
         elif direction == 'right':
             new_position[1] += 1
 
-        # Check if movement is valid
-        if (0 <= new_position[0] < len(self.game_map) and 
-            0 <= new_position[1] < len(self.game_map[0])):
-            
-            target_tile = self.game_map[new_position[0]][new_position[1]]
-            
-            # Try to break tile
-            if 'breakable' in target_tile.get('modules', []):
-                self.tile_hit(new_position[1], new_position[0])
+        print(f"Attempting move {direction}: {old_position} -> {new_position}")
+
+        # Check map bounds
+        if not (0 <= new_position[0] < len(self.game_map) and 
+                0 <= new_position[1] < len(self.game_map[0])):
+            print("Out of bounds")
+            return False
+
+        # Get target tile
+        target_tile = self.game_map[new_position[0]][new_position[1]]
+        print(f"Target tile: {target_tile}")
+
+        # Update entities using old position
+        self.update_entities(old_position)
+
+        # Check for combat at new position
+        for entity in self.entities:
+            if entity.position == new_position and entity.combat:
+                # Start combat with this entity
+                entity.combat.in_combat = True
+                entity.combat.combat_target = tuple(new_position)
+                self.resolve_combat(entity)
                 return False
 
-            # Handle movement
-            if target_tile.get('is_walkable', False):
-                # Normal movement
-                self.game_map[self.player_position[0]][self.player_position[1]] = {
-                    "char": ".", "color": "white", "is_walkable": True
-                }
-                self.player_position = new_position
-                self.game_map[self.player_position[0]][self.player_position[1]] = {
-                    "char": "@", "color": "yellow", "is_walkable": True
-                }
-                return True
-                
-        return False
+        # Handle breakable tiles
+        if 'breakable' in target_tile.get('modules', []):
+            self.tile_hit(new_position[1], new_position[0])
+            return False
+
+        # Check walkability
+        if not target_tile.get('is_walkable', False):
+            print("Tile not walkable")
+            return False
+
+        # Update old position with floor tile
+        self.game_map[old_position[0]][old_position[1]] = self.floor_tile.copy()
+
+        # Update player position
+        self.player_position = new_position
+
+        # Update new position with player
+        self.game_map[new_position[0]][new_position[1]] = {
+            "char": "@",
+            "color": "yellow", 
+            "is_walkable": True,
+            "modules": []
+        }
+
+        print(f"Move successful, new position: {new_position}")
+
+        # Restore stamina if no combat this turn
+        self.restore_stamina()
+        for entity in self.entities:
+            if entity.combat and not entity.combat.in_combat:
+                entity.stamina = min(entity.max_stamina, entity.stamina + 1)
+    
+        return True
+
+    def restore_stamina(self):
+        """Restore 1 stamina point if not in combat this turn"""
+        in_combat = False
+        for entity in self.entities:
+            if entity.combat and entity.combat.in_combat:
+                in_combat = True
+                break
+            
+        if not in_combat:
+            self.stamina = min(self.max_stamina, self.stamina + 1)
 
     def get_visible_map(self, width: int, height: int) -> List[List[Dict]]:
         half_width = width // 2
         half_height = height // 2
         visible_map = []
-
         for y in range(self.player_position[0] - half_height, 
                         self.player_position[0] + half_height + 1):
             row = []
@@ -255,6 +330,23 @@ class GameSession:
                 else:
                     row.append({"char": " ", "color": "black"})
             visible_map.append(row)
+        
+        # Add entities to visible area
+        for entity in self.entities:
+            y, x = entity.position[0], entity.position[1]
+            if (self.player_position[0] - half_height <= y <= self.player_position[0] + half_height and
+                self.player_position[1] - half_width <= x <= self.player_position[1] + half_width):
+                
+                # Convert to local coordinates
+                local_y = y - (self.player_position[0] - half_height)
+                local_x = x - (self.player_position[1] - half_width)
+                
+                display_info = entity.get_display_info()
+                visible_map[local_y][local_x] = {
+                    "char": display_info["char"],
+                    "color": display_info["color"]
+                }
+                
         return visible_map
 
     def use_item(self, slot: int):
@@ -355,7 +447,7 @@ class GameSession:
         if breakable['current_hits'] >= breakable['hits_to_break']:
             self.event_log.append([
                 {"text": f"{self.player_name} breaks ", "color": "#ffffff"},
-                {"text": f"{tile['char']}", "color": tile['color']}
+                {"text": f"{tile['char']}", "color": tile["color"]}
             ])
             if 'container' in tile.get('modules', []):
                 self.container_open(x, y)
@@ -383,3 +475,187 @@ class GameSession:
                 {"text": f"{item.name} ", "color": item.color},
                 {"text": "!", "color": "#ffffff"}
             ])
+
+    def update_entities(self, old_position):
+        """Update all entities and resolve combat"""
+        print("Updating entities...")
+        
+        # Create navigation grid
+        grid = [[1 if tile.get('is_walkable') else 0 
+                 for tile in row] 
+                 for row in self.game_map]
+        
+        # Block positions of entities and player
+        grid[old_position[0]][old_position[1]] = 0
+        for e in self.entities:
+            grid[e.position[0]][e.position[1]] = 0
+        
+        # Process each entity
+        for entity in self.entities:
+            print(f"\nProcessing entity {entity.id} at {entity.position}")
+            
+            if not entity.combat:
+                continue
+                
+            # Check if already in combat
+            if entity.combat.in_combat:
+                if entity.combat.can_attack(entity.position, self.player_position):
+                    print("In combat range, attacking")
+                    self.resolve_combat(entity)
+                else:
+                    print("Lost combat target")
+                    entity.combat.in_combat = False
+                    entity.combat.combat_target = None
+                continue
+                
+            # Try to enter combat
+            if entity.combat.can_attack(entity.position, self.player_position):
+                print("Entering combat")
+                entity.combat.in_combat = True
+                entity.combat.combat_target = tuple(self.player_position)
+                self.resolve_combat(entity)
+                continue
+                
+            # Simple pathfinding - try to move closer to player
+            player_y, player_x = self.player_position
+            entity_y, entity_x = entity.position
+            
+            # Get valid moves
+            moves = []
+            for dy, dx in [(-1,0), (1,0), (0,-1), (0,1)]:
+                new_y = entity_y + dy
+                new_x = entity_x + dx
+                
+                if (0 <= new_y < len(grid) and 
+                    0 <= new_x < len(grid[0]) and
+                    grid[new_y][new_x] == 1):
+                    moves.append((new_y, new_x))
+                    
+            if not moves:
+                continue
+                
+            # Pick move that gets closest to player
+            best_move = min(moves, key=lambda pos: 
+                abs(pos[0] - player_y) + abs(pos[1] - player_x))
+                
+            print(f"Moving to {best_move}")
+            
+            # Update positions
+            old_pos = entity.position
+            entity.position = list(best_move)
+            
+            # Update walkability
+            self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True
+            self.game_map[best_move[0]][best_move[1]]['is_walkable'] = False
+
+    def resolve_combat(self, entity: Entity):
+        """Handle combat between player and entity"""
+        weapon_damage = self.get_weapon_damage()
+        armor_defense = self.get_armor_defense()
+        
+        # Entity attacks player
+        if entity.stamina <= 0:
+            damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense)
+            self.hp -= damage
+            self.event_log.append([
+                {"text": f"Exhausted {entity.char} ", "color": "#ff0000"},
+                {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
+                {"text": f"you for {damage} damage!", "color": "#ff0000"}
+            ])
+        else:
+            if randint(1, 100) > 50 and self.stamina > 0:
+                self.stamina -= 1
+                self.event_log.append([{"text": "You parry the attack!", "color": "#00ff00"}])
+            else:
+                damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense)
+                self.hp -= damage
+                entity.stamina -= 1
+                self.event_log.append([
+                    {"text": f"{entity.char} ", "color": "#ff0000"},
+                    {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
+                    {"text": f"you for {damage} damage!", "color": "#ff0000"}
+                ])
+
+        # Player attacks entity
+        if self.stamina <= 0:
+            self.event_log.append([{"text": "Too exhausted to fight!", "color": "#ff0000"}])
+        else:
+            if randint(1, 100) > 50 and entity.stamina > 0:
+                entity.stamina -= 1
+                self.event_log.append([
+                    {"text": f"{entity.char} parries your attack!", "color": "#ff0000"}
+                ])
+            else:
+                damage, is_crit = self.calculate_attack_damage(weapon_damage, entity.combat.defense)
+                self.stamina -= 1
+                entity.hp -= damage
+                self.event_log.append([
+                    {"text": "You ", "color": "#00ff00"},
+                    {"text": "CRIT " if is_crit else "hit ", "color": "#ff8800" if is_crit else "#00ff00"},
+                    {"text": f"{entity.char} for {damage}!", "color": "#00ff00"}
+                ])
+
+        # Handle death
+        if entity.hp <= 0:
+            # Mark position as walkable
+            pos = entity.position
+            self.game_map[pos[0]][pos[1]]['is_walkable'] = True
+            
+            # Handle loot drops if entity has inventory
+            if entity.inventory:
+                entity.inventory.generate_drops()  # Generate random drops
+                for item in entity.inventory.items:
+                    if item:  # Some slots may be empty
+                        self.inventory.append(item)
+                        self.event_log.append([
+                            {"text": f"{entity.char} dropped ", "color": "#ffffff"},
+                            {"text": item.name, "color": item.color},
+                            {"text": "!", "color": "#ffffff"}
+                        ])
+            
+            self.entities.remove(entity)
+            self.event_log.append([{"text": f"{entity.char} is defeated!", "color": "#00ff00"}])
+            
+        if self.hp <= 0:
+            self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
+
+    def get_weapon_damage(self) -> int:
+        """Calculate total weapon damage from equipped weapon"""
+        base_damage = 1  # Bare hands damage
+        if self.equipment_slots["weapon"]:
+            weapon = self.equipment_slots["weapon"]
+            if weapon.weapon:  # Check for weapon component
+                base_damage = weapon.weapon.damage
+        return base_damage
+
+    def get_armor_defense(self) -> int:
+        """Calculate total armor defense from equipped armor"""
+        base_defense = 0
+        if self.equipment_slots["armor"]:
+            armor = self.equipment_slots["armor"]
+            if armor.armor:  # Check for armor component
+                base_defense = armor.armor.defense
+        return base_defense
+
+    def calculate_attack_damage(self, attacker_damage: int, target_defense: int) -> Tuple[int, bool]:
+        """Calculate final damage including crit chance"""
+        from random import random
+        
+        # Base damage calculation
+        base_damage = max(0, attacker_damage - target_defense)
+        
+        # 10% crit chance
+        is_crit = random() < 0.10
+        if is_crit:
+            base_damage = int(base_damage * 2.5)  # 250% damage on crit
+            
+        return base_damage, is_crit
+
+# In Entity class:
+def get_display_info(self) -> Dict:
+    """Get entity display data"""
+    return {
+        "char": self.char,
+        "color": self.color,
+        "position": self.position
+    }

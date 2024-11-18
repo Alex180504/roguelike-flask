@@ -1,0 +1,22 @@
+{
+    "goblin": {
+        "char": "g",
+        "color": "#00ff00",
+        "hp": 10,
+        "max_hp": 10, 
+        "stamina": 5,
+        "max_stamina": 5,
+        "modules": ["combat", "inventory"],
+        "combat": {
+            "damage": 1,
+            "defense": 0
+        },
+        "inventory": {
+            "capacity": 2,
+            "possible_drops": {
+                "sword_basic": 0.3,
+                "plate_armor": 0.2
+            }
+        }
+    }
+}
