@@ -7,7 +7,7 @@ import json
 from logic.entities import Entity, set_game_map, Player
 
 class GameSession:
-    def __init__(self, user_id: int, name: str = "Player", width: int = 100, height: int = 100):
+    def __init__(self, user_id: int, name: str = "Player", width: int = 400, height: int = 400):
         self.user_id = user_id
         self.player_name = name
         
@@ -37,15 +37,15 @@ class GameSession:
         # - attempts: 1000 (more attempts to place rooms)
 
         self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
-        self.generator.generateCaves(40, 4)
-        # clear away small islands
-        unconnected = self.generator.findUnconnectedAreas()
-        for area in unconnected:
-            if len(area) < 35:
-                for x, y in area:
-                    self.generator.grid[x][y] = EMPTY
+        # self.generator.generateCaves(40, 4)
+        # # clear away small islands
+        # unconnected = self.generator.findUnconnectedAreas()
+        # for area in unconnected:
+        #     if len(area) < 35:
+        #         for x, y in area:
+        #             self.generator.grid[x][y] = EMPTY
         # generate rooms and corridors
-        self.generator.placeRandomRooms(5, 9, 1, 1, 2000)
+        self.generator.placeRandomRooms(10, 60, 1, 1, 2000)
         x, y = self.generator.findEmptySpace(3)
         while x:
             self.generator.generateCorridors('l', x, y)
@@ -336,19 +336,22 @@ class GameSession:
             print("Tile not walkable")
             return False
 
-        # Restore the original tile at old position
+        # Restore the original tile at old position with its original walkability
         if self.tile_under_player:
-            self.game_map[old_position[0]][old_position[1]] = self.tile_under_player.copy()
+            restored_tile = self.tile_under_player.copy()
+            # Ensure original walkability is preserved
+            restored_tile['is_walkable'] = self.tile_under_player.get('is_walkable', False)
+            self.game_map[old_position[0]][old_position[1]] = restored_tile
         else:
             self.game_map[old_position[0]][old_position[1]] = self.floor_tile.copy()
 
-        # Store the tile we're moving onto
+        # Store the tile we're moving onto BEFORE overwriting it
         self.tile_under_player = self.game_map[new_position[0]][new_position[1]].copy()
-        
+
         # Update player position
         self.player_position = new_position
 
-        # Update new position with player
+        # Update new position with player tile
         self.game_map[new_position[0]][new_position[1]] = {
             "char": "@",
             "color": "yellow", 
