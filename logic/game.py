@@ -1,5 +1,5 @@
 from typing import Dict, List, Tuple, Optional
-from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY
+from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY, CAVE, OBSTACLE, DEADEND
 from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
 from random import randint, choice
@@ -7,21 +7,24 @@ import json
 from logic.entities import Entity, set_game_map, Player
 
 class GameSession:
-    def __init__(self, user_id: int, name: str = "Player", width: int = 800, height: int = 800):
+    def __init__(self, user_id: int, name: str = "Player", width: int = 100, height: int = 100):
         self.user_id = user_id
         self.player_name = name
         
         # Create dungeon with larger rooms
         init_tiles()
         tile_mapping = {
-            FLOOR: tiles.get("floor").__dict__,
-            WALL: tiles.get("wall").__dict__, 
-            DOOR: tiles.get("door_closed").__dict__,
-            CORRIDOR: tiles.get("floor").__dict__,
-            EMPTY: {"char": " ", "color": "black", "is_walkable": False}
+            FLOOR: tiles.get("floor").__dict__.copy(),
+            WALL: tiles.get("wall").__dict__.copy(),
+            DOOR: tiles.get("door_closed").__dict__.copy(),
+            CORRIDOR: tiles.get("floor").__dict__.copy(),
+            EMPTY: {"char": " ", "color": "black", "is_walkable": False},
+            CAVE: tiles.get("floor").__dict__.copy(),
+            OBSTACLE: tiles.get("wall").__dict__.copy(),
+            DEADEND: tiles.get("wall").__dict__.copy()
         }
 
-        generator = dungeonGenerator(height, width)
+        self.generator = dungeonGenerator(height, width)
         
         # Parameters for large rooms:
         # - minRoomSize: 8 (minimum room dimension)
@@ -30,18 +33,34 @@ class GameSession:
         # - margin: 0 (allow rooms to be adjacent)
         # - attempts: 1000 (more attempts to place rooms)
 
-        generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
-        
-        #generator.placeRandomRooms(8, 40, roomStep=1, margin=0, attempts=1000)
+        self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
+        self.generator.generateCaves(40, 4)
+        # clear away small islands
+        unconnected = self.generator.findUnconnectedAreas()
+        for area in unconnected:
+            if len(area) < 35:
+                for x, y in area:
+                    self.generator.grid[x][y] = EMPTY
+        # generate rooms and corridors
+        self.generator.placeRandomRooms(5, 9, 1, 1, 2000)
+        x, y = self.generator.findEmptySpace(3)
+        while x:
+            self.generator.generateCorridors('l', x, y)
+            x, y = self.generator.findEmptySpace(3)
+        self.generator.connectAllRooms(25)
+        unconnected = self.generator.findUnconnectedAreas()
+        self.generator.joinUnconnectedAreas(unconnected)
+        self.generator.pruneDeadends(2)
+
         
         # Generate corridors between rooms
-        #generator.generateCorridors('f')  # Use 'f' mode for longer straight corridors
+        #generator.generateCorridors('m') 
         
         # Connect rooms with doors
         #generator.connectAllRooms(extraDoorChance=25)  # 25% chance for extra doors
         
         # Add walls around open areas
-        generator.placeWalls()
+        self.generator.placeWalls()
         
         # Remove some dead ends
         #generator.pruneDeadends(2)
@@ -59,15 +78,15 @@ class GameSession:
         for y in range(height):
             row = []
             for x in range(width):
-                tile = generator.grid[x][y]
+                tile = self.generator.grid[x][y]
                 if tile == FLOOR:
                     row.append(self.floor_tile.copy())
                 else:
-                    row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}))
+                    row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}).copy())
             self.game_map.append(row)
 
         # Initialize player position
-        first_room = generator.rooms[0]
+        first_room = self.generator.rooms[0]
         self.player_position = [first_room.y + 1, first_room.x + 1]
         
         print(f"Initial position: {self.player_position}")
@@ -164,7 +183,11 @@ class GameSession:
             [self.player_position[0]+3, self.player_position[1]], 
             ["combat", "inventory"]  # All modules must be specified
         )
+        # Initialize pathfinding for goblin
+        goblin.construct_nav_graph(self.generator)
         self.entities.append(goblin)
+
+        #generator.constructNavGraph()  # Initialize pathfinding graph
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
@@ -509,15 +532,15 @@ class GameSession:
         """Update all entities and resolve combat"""
         print("Updating entities...")
         
-        # Create navigation grid
-        grid = [[1 if tile.get('is_walkable') else 0 
-                 for tile in row] 
-                 for row in self.game_map]
+        # Create walkability grid first
+        walkable_grid = [[1 if tile.get('is_walkable', False) else 0 
+                          for tile in row] 
+                          for row in self.game_map]
         
         # Block positions of entities and player
-        grid[old_position[0]][old_position[1]] = 0
+        walkable_grid[old_position[0]][old_position[1]] = 0
         for e in self.entities:
-            grid[e.position[0]][e.position[1]] = 0
+            walkable_grid[e.position[0]][e.position[1]] = 0
         
         # Process each entity
         for entity in self.entities:
@@ -531,7 +554,7 @@ class GameSession:
                 print(f"Enemy not in aggro range ({entity.combat.aggro_range} tiles)")
                 continue
                 
-            # Rest of entity update logic
+            # Handle combat
             if entity.combat.in_combat:
                 if entity.combat.can_attack(entity.position, self.player_position):
                     print("In combat range, attacking")
@@ -540,49 +563,29 @@ class GameSession:
                     print("Lost combat target")
                     entity.combat.in_combat = False
                     entity.combat.combat_target = None
-                    continue
-                
+                    
             # Try to enter combat
-            if entity.combat.can_attack(entity.position, self.player_position):
-                print("Entering combat") 
+            elif entity.combat.can_attack(entity.position, self.player_position):
+                print("Entering combat")
                 entity.combat.in_combat = True
                 entity.combat.combat_target = tuple(self.player_position)
                 self.resolve_combat(entity)
-                continue
-
-            # Only pathfind if in aggro range
-            print("In aggro range, pathfinding to player")
-            player_y, player_x = self.player_position
-            entity_y, entity_x = entity.position
-            
-            # Rest of pathfinding code remains the same...
-            # Get valid moves
-            moves = []
-            for dy, dx in [(-1,0), (1,0), (0,-1), (0,1)]:
-                new_y = entity_y + dy
-                new_x = entity_x + dx
                 
-                if (0 <= new_y < len(grid) and 
-                    0 <= new_x < len(grid[0]) and
-                    grid[new_y][new_x] == 1):
-                    moves.append((new_y, new_x))
-                    
-            if not moves:
-                continue
+            # Update movement using pathfinding
+            else:
+                print("Pathfinding to player")
+                # Ensure nav graph is rebuilt with current walkability
+                entity.construct_nav_graph(self.generator)
+                # Update movement
+                old_pos = entity.position.copy()
+                entity.update(self.player_position, self.generator)
                 
-            # Pick move that gets closest to player
-            best_move = min(moves, key=lambda pos: 
-                abs(pos[0] - player_y) + abs(pos[1] - player_x))
-                
-            print(f"Moving to {best_move}")
-            
-            # Update positions
-            old_pos = entity.position
-            entity.position = list(best_move)
-            
-            # Update walkability
-            self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True
-            self.game_map[best_move[0]][best_move[1]]['is_walkable'] = False
+                # Update walkability if entity moved
+                if old_pos != entity.position:
+                    walkable_grid[old_pos[0]][old_pos[1]] = 1
+                    walkable_grid[entity.position[0]][entity.position[1]] = 0
+                    self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True
+                    self.game_map[entity.position[0]][entity.position[1]]['is_walkable'] = False
 
     def resolve_combat(self, entity: Entity):
         """Handle combat between player and entity"""
@@ -686,12 +689,3 @@ class GameSession:
             base_damage = int(base_damage * 2.5)  # 250% damage on crit
             
         return base_damage, is_crit
-
-# In Entity class:
-def get_display_info(self) -> Dict:
-    """Get entity display data"""
-    return {
-        "char": self.char,
-        "color": self.color,
-        "position": self.position
-    }

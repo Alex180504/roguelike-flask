@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Dict, Tuple
 from random import random, choice
 from logic.items import Item
-from logic.dungeonGenerator import dungeonGenerator
+from logic.dungeonGenerator import dungeonGenerator, FLOOR, CORRIDOR, DOOR, CAVE
 import json
 import sys # Debug
 
@@ -109,7 +109,7 @@ class InventoryComponent:
             "capacity": self.capacity,
             "items": [item.id if item else None for item in self.items]
         }
-
+    
 class Entity:
     def __init__(self, id: str, char: str, color: str, position: List[int], modules: List[str]):
         self.id = id
@@ -127,6 +127,11 @@ class Entity:
         # Optional components
         self.combat: Optional[MeleeCombatComponent] = None
         self.inventory: Optional[InventoryComponent] = None
+        
+        # Navigation state
+        self.path_cache = {}  # Cache recently calculated paths
+        self.nav_graph = {}  # Local navigation graph 
+        self.current_path = None # Current path being followed
         
         self._init_from_json()
         
@@ -195,6 +200,7 @@ class Entity:
             new_pos[1] += 1
             
         if self.can_move_to(new_pos):
+            # Update position
             self.position = new_pos
             return True
         return False
@@ -236,25 +242,45 @@ class Entity:
             self.combat.combat_target = tuple(player_pos)
             return
         
-        # Only path to player if within aggro range
+        # Only path to player if within aggro range 
         if not self.combat.is_target_in_range(self.position, player_pos):
+            self.current_path = None
+            self.path_cache.clear()  # Clear cache when target leaves range
             return
-            
-        # Path to player
-        preferred_pos = self.combat.get_preferred_position(self.position, player_pos)
-        if not preferred_pos:
-            return
-            
-        # Get path to preferred position
-        path = dungeon.findPath(
-            self.position[0], self.position[1],
-            preferred_pos[0], preferred_pos[1]
-        )
+
+        # First check if current path is still valid
+        if self.current_path:
+            next_pos = list(self.current_path[1]) if len(self.current_path) > 1 else None
+            if not next_pos or not self.can_move_to(next_pos):
+                self.current_path = None
+                self.path_cache.clear()
+
+        # Rebuild nav graph and get new path if needed
+        if not self.current_path:
+            self.construct_nav_graph(dungeon)
+            self.current_path = self.find_path(player_pos)
         
-        if path and len(path) > 1:
-            # Move along path (path[0] is current pos, path[1] is next step)
-            next_pos = path[-2]  # Path is reversed
-            self.position = [next_pos[0], next_pos[1]]
+        # Move along path if valid
+        if self.current_path and len(self.current_path) > 1:
+            next_pos = list(self.current_path[1])
+            if self.can_move_to(next_pos):
+                # Use y,x order consistently for direction calculation
+                dy = next_pos[0] - self.position[0]  # y difference
+                dx = next_pos[1] - self.position[1]  # x difference
+                
+                direction = None
+                if dx > 0: direction = 'right'
+                elif dx < 0: direction = 'left' 
+                elif dy > 0: direction = 'down'
+                elif dy < 0: direction = 'up'
+                
+                if direction:
+                    moved = self.move(direction)
+                    if moved:
+                        self.current_path = self.current_path[1:]
+                    else:
+                        self.current_path = None
+                        self.path_cache.clear()
 
     def get_display_info(self) -> Dict:
         """Get entity display data including combat effects"""
@@ -277,6 +303,76 @@ class Entity:
                 }
                 
         return data
+
+    def construct_nav_graph(self, dungeon: 'dungeonGenerator'):
+        """Build navigation graph for pathfinding"""
+        self.nav_graph.clear()
+        walkable = [FLOOR, CORRIDOR, DOOR, CAVE]
+        
+        # First pass - identify walkable tiles using dungeon grid
+        walkable_tiles = set()
+        for y in range(dungeon.height):
+            for x in range(dungeon.width):
+                if dungeon.grid[x][y] in walkable:
+                    walkable_tiles.add((y, x))
+                    
+        # Build graph with adjacent walkable tiles
+        for pos in walkable_tiles:
+            y, x = pos
+            self.nav_graph[pos] = []
+            # Check all 4 directions
+            for dy, dx in [(-1,0), (1,0), (0,-1), (0,1)]:
+                ny, nx = y + dy, x + dx
+                if (ny, nx) in walkable_tiles:
+                    self.nav_graph[pos].append((ny, nx))
+
+    def find_path(self, target_pos: List[int]) -> Optional[List[Tuple[int, int]]]:
+        """A* pathfinding with Manhattan distance heuristic"""
+        start = tuple(self.position)
+        end = tuple(target_pos)
+        
+        # Check cache first
+        cache_key = (start, end)
+        if cache_key in self.path_cache:
+            return self.path_cache[cache_key]
+
+        if start not in self.nav_graph or end not in self.nav_graph:
+            return None
+
+        frontier = [(0, start)]  # Priority queue with cost
+        came_from = {start: None}
+        cost_so_far = {start: 0}
+
+        while frontier:
+            frontier.sort(key=lambda x: x[0])  # Sort by priority
+            current = frontier.pop(0)[1]
+
+            if current == end:
+                break
+
+            for next_pos in self.nav_graph[current]:
+                new_cost = cost_so_far[current] + 1
+                if next_pos not in cost_so_far or new_cost < cost_so_far[next_pos]:
+                    cost_so_far[next_pos] = new_cost
+                    priority = new_cost + abs(end[0]-next_pos[0]) + abs(end[1]-next_pos[1])
+                    frontier.append((priority, next_pos))
+                    came_from[next_pos] = current
+
+        if end not in came_from:
+            return None
+
+        # Reconstruct path
+        path = []
+        current = end
+        while current != start:
+            path.append(current)
+            current = came_from[current]
+        path.append(start)
+        path.reverse()
+
+        # Cache the result
+        self.path_cache[cache_key] = path
+        return path
 
 class Player(Entity):
     def __init__(self, name: str, position: List[int]):
