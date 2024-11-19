@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', (event) => {
     const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port + '/play');
+    let inputLocked = false;  // Add input lock flag
 
     // Calculate visible map size based on container and font size
     function calculateMapDimensions() {
@@ -28,16 +29,21 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Update dimensions on resize
     window.addEventListener('resize', () => {
         mapDimensions = calculateMapDimensions();
-        // Request new map with updated dimensions
-        socket.emit('input', {
-            action: null,
-            width: mapDimensions.width,
-            height: mapDimensions.height
-        });
+        if (!inputLocked) {  // Only send if not locked
+            socket.emit('input', {
+                action: null,
+                width: mapDimensions.width,
+                height: mapDimensions.height
+            });
+        }
     });
 
     // Handle key events
     document.addEventListener('keydown', (event) => {
+        if (inputLocked) {  // Ignore input while locked
+            return;
+        }
+
         let action;
         switch (event.key) {
             case 'w': case 'ArrowUp': action = 'up'; break;
@@ -50,9 +56,11 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case '1': case '2': case '3': action = event.key; break;
             default: return;
         }
+
+        inputLocked = true;  // Lock input before sending
         socket.emit('input', {
             action: action,
-            width: mapDimensions.width,  
+            width: mapDimensions.width,
             height: mapDimensions.height
         });
     });
@@ -60,13 +68,14 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Connection handling
     socket.on('connect', () => {
         console.log('Connected to game server');
-        // Send initial dimensions immediately after connecting
-        const dims = calculateMapDimensions();
-        socket.emit('input', {
-            action: null,
-            width: dims.width,
-            height: dims.height 
-        });
+        // Initial update
+        if (!inputLocked) {
+            socket.emit('input', {
+                action: null,
+                width: mapDimensions.width,
+                height: mapDimensions.height
+            });
+        }
     });
 
     socket.on('update', (data) => {
@@ -141,5 +150,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             inventory.appendChild(p);
     
         });
+
+        inputLocked = false;  // Unlock input after update
     });
 });
