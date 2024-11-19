@@ -29,6 +29,15 @@ class BreakableComponent:
             "current_hits": self.current_hits
         }
 
+@dataclass
+class InteractibleComponent:
+    transforms_to: str  # ID of tile to transform into after interaction
+    
+    def to_dict(self) -> Dict:
+        return {
+            "transforms_to": self.transforms_to
+        }
+
 class Tile:
     def __init__(self, id: str, char: str, colour: str, modules: List[str]):
         self.id = id
@@ -39,10 +48,11 @@ class Tile:
         # Optional components
         self.container: Optional[ContainerComponent] = None
         self.breakable: Optional[BreakableComponent] = None
+        self.interactible: Optional[InteractibleComponent] = None
+
         
         # Properties initialized from JSON
         self.is_walkable = False
-        self.is_interactable = False
         self.is_transparent = True
         
         self._init_from_json()  # Todo: merge init with from_json
@@ -64,7 +74,6 @@ class Tile:
             
             # Core properties
             tile.is_walkable = tile_data['is_walkable']
-            tile.is_interactable = tile_data['is_interactable']
             tile.is_transparent = tile_data['is_transparent']
             
             # Optional components
@@ -80,6 +89,12 @@ class Tile:
                     capacity=container_data['capacity'],
                     loot=container_data['loot']
                 )
+            
+            if 'interactible' in tile.modules and 'interactible' in tile_data:
+                interactible_data = tile_data['interactible']
+                tile.interactible = InteractibleComponent(
+                    transforms_to=interactible_data['transforms_to']
+                )
                 
             return tile
 
@@ -90,7 +105,6 @@ class Tile:
             
             # Core properties
             self.is_walkable = tile_data['is_walkable']
-            self.is_interactable = tile_data['is_interactable']
             self.is_transparent = tile_data['is_transparent']
             
             # Optional components
@@ -107,9 +121,35 @@ class Tile:
                     capacity=container_data['capacity'],
                     loot=container_data['loot']
                 )
+
+            if 'interactible' in self.modules and 'interactible' in tile_data:
+                interactible_data = tile_data['interactible']
+                self.interactible = InteractibleComponent(
+                    transforms_to=interactible_data['transforms_to']
+                )
     
     def __str__(self):
         return f"Tile(id={self.id}, char='{self.char}')"
+
+    def to_dict(self) -> Dict:
+        """Convert tile to dictionary representation"""
+        tile_dict = {
+            "char": self.char,
+            "color": self.colour,
+            "is_walkable": self.is_walkable,
+            "is_transparent": self.is_transparent,
+            "modules": self.modules
+        }
+        
+        # Add components
+        if self.interactible:
+            tile_dict["interactible"] = self.interactible.to_dict()
+        if self.breakable:
+            tile_dict["breakable"] = self.breakable.to_dict()
+        if self.container:
+            tile_dict["container"] = self.container.to_dict()
+            
+        return tile_dict
 
 def init_tiles():
     """Initialize tile registry from tiles.json"""

@@ -14,15 +14,18 @@ class GameSession:
         # Create dungeon with larger rooms
         init_tiles()
         tile_mapping = {
-            FLOOR: tiles.get("floor").__dict__.copy(),
+            FLOOR: tiles.get("floor").to_dict(),
             WALL: tiles.get("wall").__dict__.copy(),
-            DOOR: tiles.get("door_closed").__dict__.copy(),
-            CORRIDOR: tiles.get("floor").__dict__.copy(),
+            DOOR: tiles.get("door_closed").to_dict(),
+            CORRIDOR: tiles.get("floor").to_dict(),
             EMPTY: {"char": " ", "color": "black", "is_walkable": False},
-            CAVE: tiles.get("floor").__dict__.copy(),
-            OBSTACLE: tiles.get("wall").__dict__.copy(),
-            DEADEND: tiles.get("wall").__dict__.copy()
+            CAVE: tiles.get("floor").to_dict(),
+            OBSTACLE: tiles.get("wall").to_dict(),
+            DEADEND: tiles.get("wall").to_dict()
         }
+
+        # Store tile under player to restore later
+        self.tile_under_player = None
 
         self.generator = dungeonGenerator(height, width)
         
@@ -66,12 +69,7 @@ class GameSession:
         #generator.pruneDeadends(2)
         
         # Create floor tile template
-        self.floor_tile = {
-            "char": ".",
-            "color": "white",
-            "is_walkable": True,
-            "modules": []
-        }
+        self.floor_tile = tiles.get("floor").to_dict()
         
         # Convert tiles to game map format - FIX DIMENSIONS
         self.game_map = []
@@ -327,15 +325,26 @@ class GameSession:
         if 'breakable' in target_tile.get('modules', []):
             self.tile_hit(new_position[1], new_position[0])
             return False
+        
+        # Check for interactible tiles
+        if 'interactible' in target_tile.get('modules', []):
+            self.handle_interaction(new_position[1], new_position[0])
+            return False
 
         # Check walkability
         if not target_tile.get('is_walkable', False):
             print("Tile not walkable")
             return False
 
-        # Update old position with floor tile
-        self.game_map[old_position[0]][old_position[1]] = self.floor_tile.copy()
+        # Restore the original tile at old position
+        if self.tile_under_player:
+            self.game_map[old_position[0]][old_position[1]] = self.tile_under_player.copy()
+        else:
+            self.game_map[old_position[0]][old_position[1]] = self.floor_tile.copy()
 
+        # Store the tile we're moving onto
+        self.tile_under_player = self.game_map[new_position[0]][new_position[1]].copy()
+        
         # Update player position
         self.player_position = new_position
 
@@ -346,7 +355,6 @@ class GameSession:
             "is_walkable": True,
             "modules": []
         }
-
         print(f"Move successful, new position: {new_position}")
 
         # Restore stamina if no combat this turn
@@ -689,3 +697,30 @@ class GameSession:
             base_damage = int(base_damage * 2.5)  # 250% damage on crit
             
         return base_damage, is_crit
+
+    def handle_interaction(self, x: int, y: int) -> bool:
+        """Handle tile interaction. Returns True if interaction occurred."""
+        tile = self.game_map[y][x]
+        
+        if 'interactible' not in tile.get('modules', []):
+            return False
+            
+        # Get target tile type and convert to dictionary
+        target_id = tile.get('interactible', {}).get('transforms_to')
+        if not target_id:
+            return False
+            
+        target_tile = tiles.get(target_id)
+        if not target_tile:
+            return False
+            
+        # Use tile's to_dict() method
+        self.game_map[y][x] = target_tile.to_dict()
+        
+        # Log interaction
+        self.event_log.append([
+            {"text": "You interact with the ", "color": "#ffffff"},
+            {"text": tile['char'], "color": tile['color']}
+        ])
+        
+        return True

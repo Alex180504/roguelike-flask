@@ -3,7 +3,6 @@
     "char": ".",
     "colour": "#808080",
     "is_walkable": true,
-    "is_interactable": false, 
     "is_transparent": true,
     "modules": []
   },
@@ -11,7 +10,6 @@
     "char": "#",
     "colour": "#d3d3d3",
     "is_walkable": false,
-    "is_interactable": false,
     "is_transparent": false,
     "modules": []
   },
@@ -21,13 +19,15 @@
     "is_walkable": false,
     "is_interactable": true,
     "is_transparent": false,
-    "modules": []
+    "modules": ["interactible"],
+    "interactible": {
+      "transforms_to": "door_open"
+    }
   },
   "door_open": {
     "char": "/",
     "colour": "#8b4513",
     "is_walkable": true,
-    "is_interactable": true,
     "is_transparent": true,
     "modules": []
   },
@@ -35,7 +35,6 @@
     "char": ">",
     "colour": "#d3d3d3",
     "is_walkable": true,
-    "is_interactable": true,
     "is_transparent": true,
     "modules": []
   },
@@ -43,7 +42,6 @@
     "char": "<",
     "colour": "#d3d3d3", 
     "is_walkable": true,
-    "is_interactable": true,
     "is_transparent": true,
     "modules": []
   },
@@ -51,7 +49,6 @@
     "char": "☐",
     "colour": "#add8e6",
     "is_walkable": false,
-    "is_interactable": false,
     "is_transparent": true,
     "modules": []
   },
@@ -59,7 +56,6 @@
       "char": "○",
       "colour": "#8b4513",
       "is_walkable": false,
-      "is_interactable": true,
       "is_transparent": true,
       "modules": ["container", "breakable"],
       "container": {
@@ -74,7 +70,6 @@
       "char": "∏",
       "colour": "#ffd700",
       "is_walkable": false,
-      "is_interactable": true,
       "is_transparent": true,
       "modules": ["container", "breakable"],
       "container": {
