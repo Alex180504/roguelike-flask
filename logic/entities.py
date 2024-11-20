@@ -117,6 +117,7 @@ class Entity:
         self.color = color  # Character color
         self.position = position
         self.modules = modules
+        self.name = ""  # Add name property
         
         # Stats
         self.hp = 0
@@ -148,6 +149,9 @@ class Entity:
                 return
                 
             entity_data = data[self.id]
+            
+            # Add name initialization
+            self.name = entity_data.get('name', self.id.title())
             
             # Core stats
             self.hp = entity_data['hp']

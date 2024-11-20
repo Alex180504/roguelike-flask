@@ -612,7 +612,7 @@ class GameSession:
             damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense)
             self.hp -= damage
             self.event_log.append([
-                {"text": f"Exhausted {entity.char} ", "color": "#ff0000"},
+                {"text": f"Exhausted {entity.name} ", "color": "#ff0000"},
                 {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
                 {"text": f"you for {damage} damage!", "color": "#ff0000"}
             ])
@@ -625,7 +625,7 @@ class GameSession:
                 self.hp -= damage
                 entity.stamina -= 1
                 self.event_log.append([
-                    {"text": f"{entity.char} ", "color": "#ff0000"},
+                    {"text": f"{entity.name} ", "color": "#ff0000"},
                     {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
                     {"text": f"you for {damage} damage!", "color": "#ff0000"}
                 ])
@@ -637,7 +637,7 @@ class GameSession:
             if randint(1, 100) > 50 and entity.stamina > 0:
                 entity.stamina -= 1
                 self.event_log.append([
-                    {"text": f"{entity.char} parries your attack!", "color": "#ff0000"}
+                    {"text": f"{entity.name} parries your attack!", "color": "#ff0000"}
                 ])
             else:
                 damage, is_crit = self.calculate_attack_damage(weapon_damage, entity.combat.defense)
@@ -646,7 +646,7 @@ class GameSession:
                 self.event_log.append([
                     {"text": "You ", "color": "#00ff00"},
                     {"text": "CRIT " if is_crit else "hit ", "color": "#ff8800" if is_crit else "#00ff00"},
-                    {"text": f"{entity.char} for {damage}!", "color": "#00ff00"}
+                    {"text": f"{entity.name} for {damage}!", "color": "#00ff00"}
                 ])
 
         # Handle death
