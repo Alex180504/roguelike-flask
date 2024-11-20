@@ -7,7 +7,7 @@ import json
 from logic.entities import Entity, set_game_map, Player
 
 class GameSession:
-    def __init__(self, user_id: int, name: str = "Player", width: int = 400, height: int = 400):
+    def __init__(self, user_id: int, name: str = "Player", width: int = 300, height: int = 300):
         self.user_id = user_id
         self.player_name = name
         
@@ -37,23 +37,27 @@ class GameSession:
         # - attempts: 1000 (more attempts to place rooms)
 
         self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
-        # self.generator.generateCaves(40, 4)
+        # self.generator.generateCaves(30, 3)
         # # clear away small islands
         # unconnected = self.generator.findUnconnectedAreas()
         # for area in unconnected:
-        #     if len(area) < 35:
+        #     if len(area) < 100:
         #         for x, y in area:
         #             self.generator.grid[x][y] = EMPTY
         # generate rooms and corridors
-        self.generator.placeRandomRooms(10, 60, 1, 1, 2000)
+        self.generator.placeRandomRooms(10, 60, 1, 1, 1000)
+
         x, y = self.generator.findEmptySpace(3)
         while x:
-            self.generator.generateCorridors('l', x, y)
+            self.generator.generateCorridors('r', x, y)
             x, y = self.generator.findEmptySpace(3)
-        self.generator.connectAllRooms(25)
+
+        #self.generator.generateCorridors('l', x, y)
+
+        self.generator.connectAllRooms(40)
         unconnected = self.generator.findUnconnectedAreas()
         self.generator.joinUnconnectedAreas(unconnected)
-        self.generator.pruneDeadends(2)
+        self.generator.pruneDeadends(70)
 
         
         # Generate corridors between rooms
