@@ -1,0 +1,130 @@
+from typing import List, Tuple, Optional, Dict
+from random import choice, randint
+from logic.dungeonGenerator import dungeonGenerator, FLOOR, CORRIDOR
+from logic.tiles import tiles
+from logic.entities import Entity
+
+class DungeonDecorator:
+    def __init__(self, generator: dungeonGenerator):
+        self.generator = generator
+        self.floor_tiles: List[Tuple[int, int]] = []
+        self.room_tiles: List[Tuple[int, int]] = []
+        self._collect_valid_tiles()
+
+    def _collect_valid_tiles(self):
+        """Collect valid floor and room tiles for placement"""
+        for x in range(self.generator.width):
+            for y in range(self.generator.height):
+                if self.generator.grid[x][y] == FLOOR:
+                    self.room_tiles.append((x, y))
+                    self.floor_tiles.append((x, y))
+                elif self.generator.grid[x][y] == CORRIDOR:
+                    self.floor_tiles.append((x, y))
+
+    def find_player_start(self) -> Tuple[int, int]:
+        """Find valid player starting position, preferably in a room"""
+        if self.room_tiles:
+            return choice(self.room_tiles)
+        return choice(self.floor_tiles)
+
+    def place_containers(self, 
+                        game_map: List[List[Dict]],
+                        num_chests: int = 3,
+                        num_barrels: int = 5,
+                        min_distance: int = 5) -> List[Tuple[int, int]]:
+        """Place treasure chests and barrels with minimum spacing"""
+        container_positions = []
+        positions_to_try = self.room_tiles.copy()
+
+        def is_valid_position(pos: Tuple[int, int]) -> bool:
+            return all(abs(pos[0] - p[0]) + abs(pos[1] - p[1]) >= min_distance 
+                      for p in container_positions)
+
+        # Place chests
+        for _ in range(num_chests):
+            valid_positions = [pos for pos in positions_to_try if is_valid_position(pos)]
+            if not valid_positions:
+                break
+                
+            pos = choice(valid_positions)
+            container_positions.append(pos)
+            
+            # Add chest to game map
+            chest = tiles.get("chest")
+            game_map[pos[0]][pos[1]] = {
+                "char": chest.char,
+                "color": chest.colour,
+                "is_walkable": chest.is_walkable,
+                "modules": chest.modules,
+                "breakable": {
+                    "hits_to_break": chest.breakable.hits_to_break,
+                    "current_hits": 0
+                } if chest.breakable else None,
+                "container": {
+                    "capacity": chest.container.capacity,
+                    "loot": chest.container.loot
+                } if chest.container else None
+            }
+
+        # Place barrels
+        for _ in range(num_barrels):
+            valid_positions = [pos for pos in positions_to_try if is_valid_position(pos)]
+            if not valid_positions:
+                break
+                
+            pos = choice(valid_positions)
+            container_positions.append(pos)
+            
+            # Add barrel to game map
+            barrel = tiles.get("barrel")
+            game_map[pos[0]][pos[1]] = {
+                "char": barrel.char,
+                "color": barrel.colour,
+                "is_walkable": barrel.is_walkable,
+                "modules": barrel.modules,
+                "breakable": {
+                    "hits_to_break": barrel.breakable.hits_to_break,
+                    "current_hits": 0
+                } if barrel.breakable else None,
+                "container": {
+                    "capacity": barrel.container.capacity,
+                    "loot": barrel.container.loot
+                } if barrel.container else None
+            }
+
+        return container_positions
+
+    def place_enemies(self,
+                     num_enemies: int = 5,
+                     min_distance: int = 8,
+                     enemy_types: List[str] = ["goblin"]) -> List[Entity]:
+        """Place enemies with minimum spacing from each other"""
+        enemy_positions = []
+        enemies = []
+        positions_to_try = self.room_tiles.copy()
+
+        def is_valid_position(pos: Tuple[int, int]) -> bool:
+            return all(abs(pos[0] - p[0]) + abs(pos[1] - p[1]) >= min_distance 
+                      for p in enemy_positions)
+
+        for _ in range(num_enemies):
+            valid_positions = [pos for pos in positions_to_try if is_valid_position(pos)]
+            if not valid_positions:
+                break
+                
+            pos = choice(valid_positions)
+            enemy_positions.append(pos)
+            
+            # Create enemy entity
+            enemy_type = choice(enemy_types)
+            enemy = Entity(
+                enemy_type,
+                "g",  # Character representation 
+                "#00ff00",  # Color
+                [pos[0], pos[1]],
+                ["combat", "inventory"]  # Modules
+            )
+            enemy.construct_nav_graph(self.generator)
+            enemies.append(enemy)
+
+        return enemies

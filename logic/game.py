@@ -5,6 +5,7 @@ from logic.items import Item
 from random import randint, choice
 import json
 from logic.entities import Entity, set_game_map, Player
+from logic.dungeon_decorator import DungeonDecorator
 
 class GameSession:
     def __init__(self, user_id: int, name: str = "Player", width: int = 300, height: int = 300):
@@ -36,7 +37,7 @@ class GameSession:
         # - margin: 0 (allow rooms to be adjacent)
         # - attempts: 1000 (more attempts to place rooms)
 
-        self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
+        #self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
         # self.generator.generateCaves(30, 3)
         # # clear away small islands
         # unconnected = self.generator.findUnconnectedAreas()
@@ -95,47 +96,7 @@ class GameSession:
         print(f"Map dimensions: {len(self.game_map)}x{len(self.game_map[0])}")
 
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
-        """Temporary test code"""
-        # Place test containers near player
-        chest_pos = (self.player_position[0] + 1, self.player_position[1] + 1)
-        barrel_pos = (self.player_position[0] + 1, self.player_position[1] + 2)
-        
-        # Add chest - convert to dict for JSON serialization 
-        chest = tiles.get("chest")
-        self.game_map[chest_pos[0]][chest_pos[1]] = {
-            "char": chest.char,
-            "color": chest.colour, 
-            "is_walkable": chest.is_walkable,
-            "modules": chest.modules,
-            "breakable": {
-                "hits_to_break": chest.breakable.hits_to_break,
-                "current_hits": 0
-            } if chest.breakable else None,
-            "container": {
-                "capacity": chest.container.capacity,
-                "loot": chest.container.loot
-            } if chest.container else None
-        }
 
-        # Add barrel - using same dict structure
-        barrel = tiles.get("barrel")
-        self.game_map[barrel_pos[0]][barrel_pos[1]] = {
-            "char": barrel.char,
-            "color": barrel.colour,
-            "is_walkable": barrel.is_walkable,
-            "modules": barrel.modules, 
-            "breakable": {
-                "hits_to_break": barrel.breakable.hits_to_break,
-                "current_hits": 0
-            } if barrel.breakable else None,
-            "container": {
-                "capacity": barrel.container.capacity,
-                "loot": barrel.container.loot
-            } if barrel.container else None
-        }
-
-        # TODO: Add object break handler, loot transfer code
-        """"/Temporary test code"""
         self.hp = 20
         self.max_hp = 20
         self.stamina = 10
@@ -178,18 +139,37 @@ class GameSession:
         set_game_map(self.game_map)  # Give entities access to map
         
         # Add test goblin with correct starting position and modules
-        goblin = Entity(
-            "goblin",  # This will load stats from entities.json
-            "g", 
-            "#00ff00", 
-            [self.player_position[0]+3, self.player_position[1]], 
-            ["combat", "inventory"]  # All modules must be specified
-        )
-        # Initialize pathfinding for goblin
-        goblin.construct_nav_graph(self.generator)
-        self.entities.append(goblin)
+        # goblin = Entity(
+        #     "goblin",  # This will load stats from entities.json
+        #     "g", 
+        #     "#00ff00", 
+        #     [self.player_position[0]+3, self.player_position[1]], 
+        #     ["combat", "inventory"]  # All modules must be specified
+        # )
+        # # Initialize pathfinding for goblin
+        # goblin.construct_nav_graph(self.generator)
+        # self.entities.append(goblin)
 
         #generator.constructNavGraph()  # Initialize pathfinding graph
+
+        decorator = DungeonDecorator(self.generator)
+
+        # Place containers
+        decorator.place_containers(
+            self.game_map,
+            num_chests=20,
+            num_barrels=40,
+            min_distance=5
+        )
+
+        # Place enemies
+        self.entities.extend(
+            decorator.place_enemies(
+                num_enemies=5,
+                min_distance=8,
+                enemy_types=["goblin"]
+            )
+        )
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
