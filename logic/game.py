@@ -12,91 +12,16 @@ class GameSession:
         self.user_id = user_id
         self.player_name = name
         
-        # Create dungeon with larger rooms
-        init_tiles()
-        tile_mapping = {
-            FLOOR: tiles.get("floor").to_dict(),
-            WALL: tiles.get("wall").__dict__.copy(),
-            DOOR: tiles.get("door_closed").to_dict(),
-            CORRIDOR: tiles.get("floor").to_dict(),
-            EMPTY: {"char": " ", "color": "black", "is_walkable": False},
-            CAVE: tiles.get("floor").to_dict(),
-            OBSTACLE: tiles.get("wall").to_dict(),
-            DEADEND: tiles.get("wall").to_dict()
-        }
 
-        # Store tile under player to restore later
-        self.tile_under_player = None
-
-        self.generator = dungeonGenerator(height, width)
-        
-        # Parameters for large rooms:
-        # - minRoomSize: 8 (minimum room dimension)
-        # - maxRoomSize: 15 (maximum room dimension) 
-        # - roomStep: 1 (allow all sizes)
-        # - margin: 0 (allow rooms to be adjacent)
-        # - attempts: 1000 (more attempts to place rooms)
-
-        #self.generator.placeRoom(startX=1, startY=1, roomWidth=50, roomHeight=50, ignoreOverlap = False)
-        # self.generator.generateCaves(30, 3)
-        # # clear away small islands
-        # unconnected = self.generator.findUnconnectedAreas()
-        # for area in unconnected:
-        #     if len(area) < 100:
-        #         for x, y in area:
-        #             self.generator.grid[x][y] = EMPTY
-        # generate rooms and corridors
-        self.generator.placeRandomRooms(10, 60, 1, 1, 1000)
-
-        x, y = self.generator.findEmptySpace(3)
-        while x:
-            self.generator.generateCorridors('r', x, y)
-            x, y = self.generator.findEmptySpace(3)
-
-        #self.generator.generateCorridors('l', x, y)
-
-        self.generator.connectAllRooms(40)
-        unconnected = self.generator.findUnconnectedAreas()
-        self.generator.joinUnconnectedAreas(unconnected)
-        self.generator.pruneDeadends(70)
-
-        
-        # Generate corridors between rooms
-        #generator.generateCorridors('m') 
-        
-        # Connect rooms with doors
-        #generator.connectAllRooms(extraDoorChance=25)  # 25% chance for extra doors
-        
-        # Add walls around open areas
-        self.generator.placeWalls()
-        
-        # Remove some dead ends
-        #generator.pruneDeadends(2)
-        
-        # Create floor tile template
-        self.floor_tile = tiles.get("floor").to_dict()
-        
-        # Convert tiles to game map format - FIX DIMENSIONS
-        self.game_map = []
-        for y in range(height):
-            row = []
-            for x in range(width):
-                tile = self.generator.grid[x][y]
-                if tile == FLOOR:
-                    row.append(self.floor_tile.copy())
-                else:
-                    row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}).copy())
-            self.game_map.append(row)
+        self.generator, self.game_map, self.entities, self.player_position = generate_dungeon(width, height)
 
         # Initialize player position
-        first_room = self.generator.rooms[0]
-        self.player_position = [first_room.y + 1, first_room.x + 1]
-        
+        self.tile_under_player = None
+        self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         print(f"Initial position: {self.player_position}")
         print(f"Map dimensions: {len(self.game_map)}x{len(self.game_map[0])}")
 
-        self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
-
+        # Initialize player stats
         self.hp = 20
         self.max_hp = 20
         self.stamina = 10
@@ -104,72 +29,17 @@ class GameSession:
         self.xp = 0
         self.level = 1
         self.dungeon_level = 1
-
+        
+        # Initialize other game state
         self.event_log = []
-        self.enemy = {
-            "name": "None",
-            "hp": 0,
-            "max_hp": 0,
-            "stamina": 0, 
-            "max_stamina": 0
-        }
-
-        self.equipment_slots = {
-            "weapon": None,
-            "armor": None, 
-            "amulet": None
-        }
-
+        self.enemy = {"name": "None", "hp": 0, "max_hp": 0, "stamina": 0, "max_stamina": 0}
+        self.equipment_slots = {"weapon": None, "armor": None, "amulet": None}
         self.inventory: List[Item] = []
-        self.selected_slot = 0
-
-        # TESTING ONLY
-        # self.inventory: List[Item] = [
-        #     Item("sword_basic", "Basic Sword", ["weapon"]),
-        #     Item("sword_basic", "Basic Sword", ["weapon"]),
-        #     Item("plate_armor", "Plate Armor", ["armor"])
-        # ]
         self.selected_slot = 0
 
         # Create player entity
         self.player = Player(name, self.player_position)
-        
-        # Entity management
-        self.entities: List[Entity] = []
-        set_game_map(self.game_map)  # Give entities access to map
-        
-        # Add test goblin with correct starting position and modules
-        # goblin = Entity(
-        #     "goblin",  # This will load stats from entities.json
-        #     "g", 
-        #     "#00ff00", 
-        #     [self.player_position[0]+3, self.player_position[1]], 
-        #     ["combat", "inventory"]  # All modules must be specified
-        # )
-        # # Initialize pathfinding for goblin
-        # goblin.construct_nav_graph(self.generator)
-        # self.entities.append(goblin)
-
-        #generator.constructNavGraph()  # Initialize pathfinding graph
-
-        decorator = DungeonDecorator(self.generator)
-
-        # Place containers
-        decorator.place_containers(
-            self.game_map,
-            num_chests=20,
-            num_barrels=40,
-            min_distance=5
-        )
-
-        # Place enemies
-        self.entities.extend(
-            decorator.place_enemies(
-                num_enemies=5,
-                min_distance=8,
-                enemy_types=["goblin"]
-            )
-        )
+        set_game_map(self.game_map)
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
@@ -711,3 +581,132 @@ class GameSession:
         ])
         
         return True
+
+def generate_dungeon(width: int, height: int, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int]]:
+    """
+    Generate a dungeon with rooms, corridors, loot containers and enemies.
+    
+    Args:
+        width: Dungeon width
+        height: Dungeon height
+        params: Optional dictionary of generation parameters:
+            - min_room_size: Minimum room dimension 
+            - max_room_size: Maximum room dimension 
+            - max_large_room_size: Maximum large room dimension
+            - room_step: Room size increment 
+            - room_margin: Space between rooms 
+            - room_attempts: Number of room placement attempts 
+            - large_room_attempts: Attempts for large rooms 
+            - corridor_mode: Corridor generation mode 
+            - door_chance: Extra door chance % 
+            - prune_amount: % of dead ends to remove 
+            - num_chests: Number of chests to place 
+            - num_barrels: Number of barrels to place 
+            - container_spacing: Minimum tiles between containers 
+            - num_enemies: Number of enemies to place 
+            - enemy_spacing: Minimum tiles between enemies 
+            - enemy_types: List of enemy types to spawn
+
+    Returns:
+        Tuple containing:
+        - dungeonGenerator instance
+        - Decorated game map
+        - List of placed entities
+        - Player starting position (y, x)
+    """
+    # Set default parameters
+    default_params = {
+        "min_room_size": 10,
+        "max_room_size": 26,
+        "max_large_room_size": 60,
+        "room_step": 1,
+        "room_margin": 1,
+        "room_attempts": 80,
+        "large_room_attempts": 1000,
+        "corridor_mode": 'r',
+        "door_chance": 40,
+        "prune_amount": 70,
+        "num_chests": 20,
+        "num_barrels": 40,
+        "container_spacing": 5,
+        "num_enemies": 5,
+        "enemy_spacing": 8,
+        "enemy_types": ["goblin"]
+    }
+    
+    if params:
+        default_params.update(params)
+    p = default_params
+
+    # Initialize tile mapping
+    init_tiles()
+    tile_mapping = {
+        FLOOR: tiles.get("floor").to_dict(),
+        WALL: tiles.get("wall").__dict__.copy(),
+        DOOR: tiles.get("door_closed").to_dict(),
+        CORRIDOR: tiles.get("floor").to_dict(),
+        EMPTY: {"char": " ", "color": "black", "is_walkable": False},
+        CAVE: tiles.get("floor").to_dict(),
+        OBSTACLE: tiles.get("wall").to_dict(),
+        DEADEND: tiles.get("wall").to_dict()
+    }
+
+    # Create dungeon generator
+    generator = dungeonGenerator(height, width)
+
+    # Generate rooms
+    generator.placeRandomRooms(p["min_room_size"], p["max_room_size"], 
+                             p["room_step"], p["room_margin"], p["room_attempts"])
+    generator.placeRandomRooms(p["min_room_size"], p["max_large_room_size"], 
+                             p["room_step"], p["room_margin"], p["large_room_attempts"])
+
+    # Generate corridors
+    x, y = generator.findEmptySpace(3)
+    while x:
+        generator.generateCorridors(p["corridor_mode"], x, y)
+        x, y = generator.findEmptySpace(3)
+
+    # Connect rooms and handle isolated areas
+    generator.connectAllRooms(p["door_chance"])
+    unconnected = generator.findUnconnectedAreas()
+    generator.joinUnconnectedAreas(unconnected)
+    generator.pruneDeadends(p["prune_amount"])
+    generator.placeWalls()
+
+    # Convert to game map format
+    game_map = []
+    floor_tile = tiles.get("floor").to_dict()
+    for y in range(height):
+        row = []
+        for x in range(width):
+            tile = generator.grid[x][y]
+            if tile == FLOOR:
+                row.append(floor_tile.copy())
+            else:
+                row.append(tile_mapping.get(tile, {"char": " ", "color": "black", "is_walkable": False}).copy())
+        game_map.append(row)
+
+    # Set up dungeon decorator
+    decorator = DungeonDecorator(generator)
+    set_game_map(game_map)  # Give entities access to map
+
+    # Place containers
+    decorator.place_containers(
+        game_map,
+        num_chests=p["num_chests"],
+        num_barrels=p["num_barrels"],
+        min_distance=p["container_spacing"]
+    )
+
+    # Place enemies
+    entities = decorator.place_enemies(
+        num_enemies=p["num_enemies"],
+        min_distance=p["enemy_spacing"],
+        enemy_types=p["enemy_types"]
+    )
+
+    # Determine player start position
+    first_room = generator.rooms[0]
+    player_pos = [first_room.y + 1, first_room.x + 1]
+
+    return generator, game_map, entities, player_pos

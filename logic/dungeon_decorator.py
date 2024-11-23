@@ -51,7 +51,7 @@ class DungeonDecorator:
             
             # Add chest to game map
             chest = tiles.get("chest")
-            game_map[pos[0]][pos[1]] = {
+            game_map[pos[1]][pos[0]] = {  # Swap to use [y][x] indexing
                 "char": chest.char,
                 "color": chest.colour,
                 "is_walkable": chest.is_walkable,
@@ -77,7 +77,7 @@ class DungeonDecorator:
             
             # Add barrel to game map
             barrel = tiles.get("barrel")
-            game_map[pos[0]][pos[1]] = {
+            game_map[pos[1]][pos[0]] = {  # Swap to use [y][x] indexing
                 "char": barrel.char,
                 "color": barrel.colour,
                 "is_walkable": barrel.is_walkable,
@@ -94,16 +94,14 @@ class DungeonDecorator:
 
         return container_positions
 
-    def place_enemies(self,
-                     num_enemies: int = 5,
-                     min_distance: int = 8,
-                     enemy_types: List[str] = ["goblin"]) -> List[Entity]:
-        """Place enemies with minimum spacing from each other"""
+    def place_enemies(self, num_enemies: int = 20, min_distance: int = 8, enemy_types: List[str] = ["goblin"]) -> List[Entity]:
         enemy_positions = []
         enemies = []
-        positions_to_try = self.room_tiles.copy()
+        # Use room_tiles instead of floor_tiles to ensure enemies only spawn in rooms
+        positions_to_try = self.room_tiles.copy() 
 
         def is_valid_position(pos: Tuple[int, int]) -> bool:
+            # Check minimum distance from other enemies
             return all(abs(pos[0] - p[0]) + abs(pos[1] - p[1]) >= min_distance 
                       for p in enemy_positions)
 
