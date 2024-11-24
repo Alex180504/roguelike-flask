@@ -11,9 +11,19 @@ class GameSession:
     def __init__(self, user_id: int, name: str = "Player", width: int = 300, height: int = 300):
         self.user_id = user_id
         self.player_name = name
+        self.dungeon_level = 1  # Initialize before dungeon generation
         
+        # Add XP multiplier based on dungeon level
+        self.xp_multiplier = 1 + (self.dungeon_level - 1) * 0.3
+        
+        # Initialize floor tile reference
+        init_tiles()  # Ensure tiles are initialized
+        self.floor_tile = tiles.get("floor").to_dict()
 
-        self.generator, self.game_map, self.entities, self.player_position = generate_dungeon(width, height)
+        self.generator, self.game_map, self.entities, self.player_position, self.total_dungeon_xp = generate_dungeon(
+            width, height, 
+            dungeon_level=self.dungeon_level
+        )
 
         # Initialize player position
         self.tile_under_player = None
@@ -29,6 +39,12 @@ class GameSession:
         self.xp = 0
         self.level = 1
         self.dungeon_level = 1
+        self.xp_for_next_level = 100
+        self.level_up_pattern = "stamina"  # Alternates between "stamina" and "hp"
+        
+        # Track dungeon XP
+        self.initial_xp = 0  # XP when entering level
+        self.total_dungeon_xp = 0  # Total possible XP in current dungeon
         
         # Initialize other game state
         self.event_log = []
@@ -44,7 +60,6 @@ class GameSession:
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
         self.event_log = []
-        
         match key:
             # Movement
             case 'up' | 'down' | 'left' | 'right':
@@ -89,8 +104,25 @@ class GameSession:
                     self.event_log.append([
                         {"text": f"Unequipped {item.name} from {slot_name} slot", "color": "#ffff00"}
                     ])
+                    
+            # DEBUG COMMANDS
+            case 'h':  
+                self.debug_spawn_stairs()
+            case 'j':  
+                self.debug_grant_xp()
+            #---------------
+
+
+        # Calculate XP details for UI
+        state = self.get_state()
+        state.update({
+            "xp": self.xp,
+            "xp_to_next_level": self.xp_for_next_level,
+            "character_level": self.level,
+            "dungeon_level": self.dungeon_level,
+        })
         
-        return self.get_state()
+        return state
 
     def find_nearest_enemy(self) -> Optional[Entity]:
         """Find the closest enemy to the player"""
@@ -111,29 +143,28 @@ class GameSession:
 
     def get_state(self) -> dict:
         """Return complete game state"""
-        # Find nearest enemy for stats display
-        nearest = self.find_nearest_enemy()
+        nearest_enemy = self.find_nearest_enemy()
+        enemy_info = {
+            "enemy_name": nearest_enemy.name if nearest_enemy else "None",
+            "enemy_hp": nearest_enemy.hp if nearest_enemy else 0,
+            "enemy_max_hp": nearest_enemy.max_hp if nearest_enemy else 0,
+            "enemy_stamina": nearest_enemy.stamina if nearest_enemy else 0,
+            "enemy_max_stamina": nearest_enemy.max_stamina if nearest_enemy else 0
+        }
         
-        state = {
+        return {
             "event_log": self.event_log,
             "inventory_lines": self.get_inventory_display(),
-            "enemy_name": nearest.char if nearest else "None",
-            "enemy_hp": nearest.hp if nearest else 0,
-            "enemy_max_hp": nearest.max_hp if nearest else 0,
-            "enemy_stamina": nearest.stamina if nearest else 0,
-            "enemy_max_stamina": nearest.max_stamina if nearest else 0,
             "player_hp": self.hp,
             "player_max_hp": self.max_hp,
             "player_stamina": self.stamina,
             "player_max_stamina": self.max_stamina,
             "xp": self.xp,
-            "xp_to_next_level": 100,
+            "xp_to_next_level": self.xp_for_next_level,
             "character_level": self.level,
-            "dungeon_level": self.dungeon_level
+            "dungeon_level": self.dungeon_level,
+            **enemy_info  # Unpack enemy info into state
         }
-        
-        self.event_log = []  # Clear log after sending
-        return state
         
     def move(self, direction: str) -> bool:
         """Handle player movement"""
@@ -193,7 +224,6 @@ class GameSession:
         # Restore the original tile at old position with its original walkability
         if self.tile_under_player:
             restored_tile = self.tile_under_player.copy()
-            # Ensure original walkability is preserved
             restored_tile['is_walkable'] = self.tile_under_player.get('is_walkable', False)
             self.game_map[old_position[0]][old_position[1]] = restored_tile
         else:
@@ -383,9 +413,28 @@ class GameSession:
         container = tile['container']
         num_items = randint(1, container['capacity'])
         
+        # Award XP based on container type
+        xp_gain = 50 if "chest" in tile.get('modules', []) else 20  # Base XP values
+        xp_gain = int(xp_gain * self.xp_multiplier)  # Apply level multiplier
+        self.xp += xp_gain
+        
+        # Log XP gain
+        self.event_log.append([
+            {"text": "Gained ", "color": "#ffff00"},
+            {"text": str(xp_gain), "color": "#00ff00"},
+            {"text": " XP!", "color": "#ffff00"}
+        ])
+        
+        # Handle potential level up
+        if self.check_level_up():
+            self.event_log.append([
+                {"text": f"Level up! You are now level {self.level}!", "color": "#00ffff"}
+            ])
+        
+        # Handle loot
         for _ in range(num_items):
             item_id = choice(container['loot'])
-            item = Item.from_json(item_id)  # Use factory method
+            item = Item.from_json(item_id)
             self.inventory.append(item)
             self.event_log.append([
                 {"text": "Found ", "color": "#00ff00"},
@@ -499,17 +548,36 @@ class GameSession:
                     {"text": f"{entity.name} for {damage}!", "color": "#00ff00"}
                 ])
 
-        # Handle death
+        # Handle death and XP award
         if entity.hp <= 0:
+            # Get XP value (with fallback)
+            gained_xp = getattr(entity, 'xp_value')
+            
+            # Award XP
+            self.xp += gained_xp
+            print(f"Awarded {gained_xp} XP")
+            
+            self.event_log.append([
+                {"text": "Gained ", "color": "#ffff00"},
+                {"text": str(gained_xp), "color": "#00ff00"},
+                {"text": " XP!", "color": "#ffff00"}
+            ])
+
+            # Check for level up
+            if self.check_level_up():
+                self.event_log.append([
+                    {"text": f"Level up! You are now level {self.level}!", "color": "#00ffff"}
+                ])
+
             # Mark position as walkable
             pos = entity.position
             self.game_map[pos[0]][pos[1]]['is_walkable'] = True
             
-            # Handle loot drops if entity has inventory
+            # Handle loot drops
             if entity.inventory:
-                entity.inventory.generate_drops()  # Generate random drops
+                entity.inventory.generate_drops()
                 for item in entity.inventory.items:
-                    if item:  # Some slots may be empty
+                    if item:
                         self.inventory.append(item)
                         self.event_log.append([
                             {"text": f"{entity.char} dropped ", "color": "#ffffff"},
@@ -518,7 +586,9 @@ class GameSession:
                         ])
             
             self.entities.remove(entity)
-            self.event_log.append([{"text": f"{entity.char} is defeated!", "color": "#00ff00"}])
+            self.event_log.append([
+                {"text": f"{entity.char} is defeated!", "color": "#00ff00"}
+            ])
             
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
@@ -561,6 +631,20 @@ class GameSession:
         
         if 'interactible' not in tile.get('modules', []):
             return False
+        
+         # Handle stairs descent
+        if tile.get('interactible', {}).get('type') == 'stairs_down':
+            if self.can_descend():
+                self.descend()
+                return True
+            else:
+                # Not enough XP to descend
+                self.event_log.append([
+                    {"text": "You need to gain ", "color": "#ffffff"},
+                    {"text": f"{int(self.total_dungeon_xp * 0.75 - (self.xp - self.initial_xp))} more XP", "color": "#ffff00"},
+                    {"text": " before descending!", "color": "#ffffff"}
+                ])
+                return True
             
         # Get target tile type and convert to dictionary
         target_id = tile.get('interactible', {}).get('transforms_to')
@@ -582,13 +666,114 @@ class GameSession:
         
         return True
 
-def generate_dungeon(width: int, height: int, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int]]:
+    def get_xp_requirement(self, level: int) -> int:
+        """Calculate XP needed for given level"""
+        if level == 2:
+            return 100
+        return 100 + 50 * (level - 2)
+
+    def check_level_up(self) -> bool:
+        """Check and process level up if applicable"""
+        if self.xp >= self.xp_for_next_level:
+            self.level += 1
+            if self.level_up_pattern == "stamina":
+                self.max_stamina += 1
+                self.stamina = self.max_stamina
+                self.level_up_pattern = "hp"
+            else:
+                self.max_hp += 5
+                self.hp = self.max_hp
+                self.level_up_pattern = "stamina"
+            self.xp_for_next_level = self.get_xp_requirement(self.level + 1)
+            return True
+        return False
+
+    def can_descend(self) -> bool:
+        """Check if player can descend to next level"""
+        available_xp = self.xp - self.initial_xp
+        required_xp = self.total_dungeon_xp * 0.75
+        return available_xp >= required_xp
+    
+    def descend(self):
+        # Generate new dungeon level
+        self.dungeon_level += 1 
+        self.initial_xp = self.xp
+
+        # Generate new dungeon with increased difficulty
+        self.generator, self.game_map, self.entities, self.player_position, self.total_dungeon_xp = generate_dungeon(
+            width=len(self.game_map[0]),
+            height=len(self.game_map),
+            dungeon_level=self.dungeon_level
+        )
+
+        # Place player character
+        self.tile_under_player = self.game_map[self.player_position[0]][self.player_position[1]].copy()
+        self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
+        
+        self.event_log.append([
+            {"text": "You descend deeper into the dungeon...", "color": "#00ffff"}
+        ])
+        return True
+    
+    # DEBUG FUNCTIONS-----------------------------------------
+
+    def debug_spawn_stairs(self) -> bool:
+        """Debug: Spawn stairs down near player"""
+        # Find valid position near player
+        for dy in [-1, 0, 1]:
+            for dx in [-1, 0, 1]:
+                y = self.player_position[0] + dy
+                x = self.player_position[1] + dx
+                
+                # Skip player's own position
+                if dx == 0 and dy == 0:
+                    continue
+                    
+                # Check bounds
+                if not (0 <= y < len(self.game_map) and 0 <= x < len(self.game_map[0])):
+                    continue
+
+                # Create stairs tile
+                stairs_tile = tiles.get("stairs_down").to_dict()
+                stairs_tile["is_walkable"] = True
+                stairs_tile["is_transparent"] = True
+                stairs_tile["modules"] = ["interactible"]
+                
+                # Place stairs
+                self.game_map[y][x] = stairs_tile
+                self.event_log.append([
+                    {"text": "DEBUG: ", "color": "#ff00ff"},
+                    {"text": "Spawned stairs at ", "color": "#ffffff"},
+                    {"text": f"({x}, {y})", "color": "#00ff00"}
+                ])
+                return True
+        return False
+
+    def debug_grant_xp(self) -> None:
+        """Debug: Grant XP needed for descent"""
+        needed_xp = 1000
+        if needed_xp > 0:
+            self.xp += needed_xp
+            self.event_log.append([
+                {"text": "DEBUG: ", "color": "#ff00ff"},
+                {"text": "Granted ", "color": "#ffffff"},
+                {"text": str(needed_xp), "color": "#00ff00"},
+                {"text": " XP", "color": "#ffffff"}
+            ])
+            # Check for level ups
+            while self.check_level_up():
+                pass
+
+    #---------------------------------------------------------
+
+def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int], float]:
     """
     Generate a dungeon with rooms, corridors, loot containers and enemies.
     
     Args:
         width: Dungeon width
         height: Dungeon height
+        dungeon_level: Current depth level of dungeon (affects difficulty)
         params: Optional dictionary of generation parameters:
             - min_room_size: Minimum room dimension 
             - max_room_size: Maximum room dimension 
@@ -629,9 +814,10 @@ def generate_dungeon(width: int, height: int, params: dict = None) -> Tuple[dung
         "num_chests": 20,
         "num_barrels": 40,
         "container_spacing": 5,
-        "num_enemies": 5,
+        "num_enemies": 5 + dungeon_level * 2,  # More enemies per level
         "enemy_spacing": 8,
-        "enemy_types": ["goblin"]
+        "enemy_types": ["goblin", "guard", "knight"],
+        "xp_multiplier": 1 + (dungeon_level - 1) * 0.3  # 30% more XP per level #TODO: CHECK THIS
     }
     
     if params:
@@ -690,7 +876,9 @@ def generate_dungeon(width: int, height: int, params: dict = None) -> Tuple[dung
     decorator = DungeonDecorator(generator)
     set_game_map(game_map)  # Give entities access to map
 
-    # Place containers
+    # Place containers with XP values using p instead of params
+    chest_xp = 50 * p["xp_multiplier"]
+    barrel_xp = 20 * p["xp_multiplier"]
     decorator.place_containers(
         game_map,
         num_chests=p["num_chests"],
@@ -702,11 +890,15 @@ def generate_dungeon(width: int, height: int, params: dict = None) -> Tuple[dung
     entities = decorator.place_enemies(
         num_enemies=p["num_enemies"],
         min_distance=p["enemy_spacing"],
-        enemy_types=p["enemy_types"]
+        enemy_types=p["enemy_types"],
+        dungeon_level=dungeon_level  # Pass dungeon level
     )
+
+    # Calculate total possible XP:
+    total_xp = sum([e.xp_value for e in entities]) + (p["num_chests"] * chest_xp) + (p["num_barrels"] * barrel_xp * 0.3)  # 30% chance of XP from barrels
 
     # Determine player start position
     first_room = generator.rooms[0]
     player_pos = [first_room.y + 1, first_room.x + 1]
 
-    return generator, game_map, entities, player_pos
+    return generator, game_map, entities, player_pos, total_xp

@@ -36,14 +36,11 @@
     "colour": "#d3d3d3",
     "is_walkable": true,
     "is_transparent": true,
-    "modules": []
-  },
-  "stairs_up": {
-    "char": "<",
-    "colour": "#d3d3d3", 
-    "is_walkable": true,
-    "is_transparent": true,
-    "modules": []
+    "modules": ["interactible"],
+    "interactible": {
+      "type": "stairs_down",
+      "transforms_to": "stairs_down"
+    }
   },
   "window": {
     "char": "☐",

@@ -159,6 +159,9 @@ class Entity:
             self.stamina = entity_data['stamina']
             self.max_stamina = entity_data['max_stamina']
             
+            # Add xp_value loading
+            self.xp_value = entity_data.get('xp_value', 25)  # Default 25 XP if not specified
+            
             # Update modules from JSON
             self.modules = entity_data.get('modules', self.modules)
             

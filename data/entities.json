@@ -8,6 +8,7 @@
         "stamina": 5,
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
+        "xp_value": 25,
         "combat": {
             "damage": 2,
             "defense": 0,
@@ -30,6 +31,7 @@
         "stamina": 5,
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
+        "xp_value": 50,
         "combat": {
             "damage": 4,
             "defense": 3,
@@ -45,13 +47,14 @@
     },
     "knight": {
         "name": "Rogue Knight",
-        "char": "G", 
+        "char": "K", 
         "color": "#ff0000",
         "hp": 10,
         "max_hp": 10,
         "stamina": 5,
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
+        "xp_value": 75,
         "combat": {
             "damage": 4,
             "defense": 3,

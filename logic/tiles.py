@@ -31,10 +31,12 @@ class BreakableComponent:
 
 @dataclass
 class InteractibleComponent:
-    transforms_to: str  # ID of tile to transform into after interaction
+    type: str = ''  # Type of interaction (stairs_up, stairs_down, etc)
+    transforms_to: str = ''  # ID of tile to transform into
     
     def to_dict(self) -> Dict:
         return {
+            "type": self.type,
             "transforms_to": self.transforms_to
         }
 
@@ -93,6 +95,7 @@ class Tile:
             if 'interactible' in tile.modules and 'interactible' in tile_data:
                 interactible_data = tile_data['interactible']
                 tile.interactible = InteractibleComponent(
+                    type=interactible_data.get('type', ''),
                     transforms_to=interactible_data['transforms_to']
                 )
                 
@@ -125,7 +128,8 @@ class Tile:
             if 'interactible' in self.modules and 'interactible' in tile_data:
                 interactible_data = tile_data['interactible']
                 self.interactible = InteractibleComponent(
-                    transforms_to=interactible_data['transforms_to']
+                    type=interactible_data.get('type', ''),
+                    transforms_to=interactible_data.get('transforms_to', '')
                 )
     
     def __str__(self):

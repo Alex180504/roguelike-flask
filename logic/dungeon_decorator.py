@@ -94,7 +94,7 @@ class DungeonDecorator:
 
         return container_positions
 
-    def place_enemies(self, num_enemies: int = 20, min_distance: int = 8, enemy_types: List[str] = ["goblin"]) -> List[Entity]:
+    def place_enemies(self, num_enemies: int = 20, min_distance: int = 8, enemy_types: List[str] = ["goblin"], dungeon_level: int = 1) -> List[Entity]:
         enemy_positions = []
         enemies = []
         # Use room_tiles instead of floor_tiles to ensure enemies only spawn in rooms
@@ -122,7 +122,29 @@ class DungeonDecorator:
                 [pos[0], pos[1]],
                 ["combat", "inventory"]  # Modules
             )
+            
+            # Apply level-based stat scaling
+            level_boost = (dungeon_level - 1) * 0.2  # 20% boost per level
+            
+            # Scale enemy stats
+            enemy.combat.damage = int(enemy.combat.damage * (1 + level_boost))
+            enemy.combat.defense = int(enemy.combat.defense * (1 + level_boost))
+            enemy.hp = int(enemy.hp * (1 + level_boost))
+            enemy.max_hp = enemy.hp
+            
+            # Set XP reward (scales with dungeon level)
+            enemy.xp_value = 25 * (1 + (dungeon_level - 1) * 0.3)
+            
             enemy.construct_nav_graph(self.generator)
             enemies.append(enemy)
 
         return enemies
+
+    def place_stairs(self) -> Tuple[int, int]:
+        """Place stairs down in a random room"""
+        if not self.room_tiles:
+            return None
+        
+        stairs_pos = choice(self.room_tiles)
+        self.generator.grid[stairs_pos[0]][stairs_pos[1]] = ">"
+        return stairs_pos
