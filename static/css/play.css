@@ -1,3 +1,8 @@
+/* @font-face {
+    font-family: 'Press Start 2P';
+    src: url('../fonts/PressStart2P-Regular.ttf') format('truetype');   
+} */
+
 /* Container for game interface */
 .game-container {
     display: flex;

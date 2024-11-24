@@ -27,36 +27,10 @@ class MeleeCombatComponent:
         dy = abs(attacker_pos[1] - target_pos[1])
         return (dx == 1 and dy == 0) or (dx == 0 and dy == 1)
     
-    def get_combat_symbol_pos(self, attacker_pos: List[int], target_pos: List[int]) -> Optional[Tuple[int, int]]:
-        """Get position to display combat symbol between combatants"""
-        if not self.in_combat:
-            return None
-            
-        # Determine placement based on relative positions
-        if attacker_pos[0] == target_pos[0]:  # Same row
-            x = attacker_pos[0]
-            y = (attacker_pos[1] + target_pos[1]) // 2
-        else:  # Same column
-            x = (attacker_pos[0] + target_pos[0]) // 2
-            y = attacker_pos[1]
-        return (x, y)
-        
-    def get_preferred_position(self, my_pos: List[int], target_pos: List[int]) -> Optional[Tuple[int, int]]:
-        """Get best position to attack target from"""
-        # Try positions in order: up, right, down, left
-        directions = [(-1, 0), (0, 1), (1, 0), (0, -1)]
-        
-        for dx, dy in directions:
-            new_x = target_pos[0] + dx
-            new_y = target_pos[1] + dy
-            
-            # Verify position is valid
-            if (0 <= new_x < len(game_map) and 
-                0 <= new_y < len(game_map[0]) and
-                game_map[new_x][new_y].get('is_walkable', False)):
-                return (new_x, new_y)
-                
-        return None
+    def is_target_in_range(self, my_pos: List[int], target_pos: List[int]) -> bool:
+        """Check if target is within aggro range using Manhattan distance"""
+        dist = abs(my_pos[0] - target_pos[0]) + abs(my_pos[1] - target_pos[1])
+        return dist <= self.aggro_range
 
     def to_dict(self) -> Dict:
         return {
@@ -64,11 +38,6 @@ class MeleeCombatComponent:
             "defense": self.defense,
             "in_combat": self.in_combat
         }
-
-    def is_target_in_range(self, my_pos: List[int], target_pos: List[int]) -> bool:
-        """Check if target is within aggro range using Manhattan distance"""
-        dist = abs(my_pos[0] - target_pos[0]) + abs(my_pos[1] - target_pos[1])
-        return dist <= self.aggro_range
 
 @dataclass
 class InventoryComponent:
@@ -150,21 +119,15 @@ class Entity:
                 
             entity_data = data[self.id]
             
-            # Add name initialization
             self.name = entity_data.get('name', self.id.title())
-            
-            # Core stats
+            self.char = entity_data.get('char', self.char)
+            self.color = entity_data.get('color', self.color)
             self.hp = entity_data['hp']
             self.max_hp = entity_data['max_hp']
             self.stamina = entity_data['stamina']
             self.max_stamina = entity_data['max_stamina']
-            
-            # Add xp_value loading
-            self.xp_value = entity_data.get('xp_value', 25)  # Default 25 XP if not specified
-            
-            # Update modules from JSON
+            self.xp_value = entity_data.get('xp_value', 25)
             self.modules = entity_data.get('modules', self.modules)
-            
             # Optional components
             if 'combat' in self.modules and 'combat' in entity_data:
                 combat_data = entity_data['combat']
@@ -290,25 +253,12 @@ class Entity:
                         self.path_cache.clear()
 
     def get_display_info(self) -> Dict:
-        """Get entity display data including combat effects"""
+        """Get entity display data"""
         data = {
             "char": self.char,
             "color": self.color,
             "position": self.position,
         }
-        
-        # Add combat symbol if in combat
-        if self.combat and self.combat.in_combat and self.combat.combat_target:
-            symbol_pos = self.combat.get_combat_symbol_pos(
-                self.position, self.combat.combat_target
-            )
-            if symbol_pos:
-                data["combat_symbol"] = {
-                    "char": "x",
-                    "color": "#ff0000",
-                    "position": symbol_pos
-                }
-                
         return data
 
     def construct_nav_graph(self, dungeon: 'dungeonGenerator'):

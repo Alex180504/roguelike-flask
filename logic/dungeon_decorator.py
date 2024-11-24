@@ -97,13 +97,12 @@ class DungeonDecorator:
     def place_enemies(self, num_enemies: int = 20, min_distance: int = 8, enemy_types: List[str] = ["goblin"], dungeon_level: int = 1) -> List[Entity]:
         enemy_positions = []
         enemies = []
-        # Use room_tiles instead of floor_tiles to ensure enemies only spawn in rooms
-        positions_to_try = self.room_tiles.copy() 
+        positions_to_try = self.room_tiles.copy()
 
         def is_valid_position(pos: Tuple[int, int]) -> bool:
             # Check minimum distance from other enemies
             return all(abs(pos[0] - p[0]) + abs(pos[1] - p[1]) >= min_distance 
-                      for p in enemy_positions)
+                    for p in enemy_positions)
 
         for _ in range(num_enemies):
             valid_positions = [pos for pos in positions_to_try if is_valid_position(pos)]
@@ -113,29 +112,15 @@ class DungeonDecorator:
             pos = choice(valid_positions)
             enemy_positions.append(pos)
             
-            # Create enemy entity
+            # Create enemy entity - use [y,x] order for entity position 
             enemy_type = choice(enemy_types)
             enemy = Entity(
-                enemy_type,
-                "g",  # Character representation 
-                "#00ff00",  # Color
-                [pos[0], pos[1]],
-                ["combat", "inventory"]  # Modules
+                id=enemy_type,
+                char="?",  # Placeholder - will be overridden by JSON
+                color="white", # Placeholder - will be overridden by JSON
+                position=[pos[1], pos[0]], # Swap to [y,x] for entity position
+                modules=["combat", "inventory"]
             )
-            
-            # Apply level-based stat scaling
-            level_boost = (dungeon_level - 1) * 0.2  # 20% boost per level
-            
-            # Scale enemy stats
-            enemy.combat.damage = int(enemy.combat.damage * (1 + level_boost))
-            enemy.combat.defense = int(enemy.combat.defense * (1 + level_boost))
-            enemy.hp = int(enemy.hp * (1 + level_boost))
-            enemy.max_hp = enemy.hp
-            
-            # Set XP reward (scales with dungeon level)
-            enemy.xp_value = 25 * (1 + (dungeon_level - 1) * 0.3)
-            
-            enemy.construct_nav_graph(self.generator)
             enemies.append(enemy)
 
         return enemies
