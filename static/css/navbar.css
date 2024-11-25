@@ -1,0 +1,42 @@
+.navbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #222;
+    padding: 10px 20px;
+    border-bottom: 2px solid #444;
+    width: 100%;
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+}
+
+.nav-item {
+    color: white;
+    text-decoration: none;
+    padding: 8px 16px;
+    margin: 0 5px;
+    border: 2px solid white;
+    background-color: black;
+    transition: background-color 0.3s;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+}
+
+.nav-item:hover {
+    background-color: #444;
+    text-decoration: none;
+}
+
+.nav-item.active {
+    background-color: #444;
+    border-color: aqua;
+    color: aqua;
+}
+
+.content {
+    margin-top: 60px; /* Account for fixed navbar */
+    padding: 20px;
+}
