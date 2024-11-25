@@ -1,0 +1,71 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    margin-top: 60px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    width: 100%;
+    text-align: center; /* Center the label text */
+}
+
+.radio-group {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    margin-right: 20px;
+}
+
+.radio-option input[type="radio"] {
+    margin-right: 8px;
+}
+
+input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    background-color: black;
+    color: white;
+    border: 2px solid white;
+    text-align: center; /* Center the text */
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    box-sizing: border-box;
+    height: 40px; /* Fixed height for better alignment */
+    margin: 10px 0; /* Add vertical spacing */
+}
+
+input[type="text"]:focus {
+    outline: none;
+    box-shadow: 0 0 5px white;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background-color: black;
+    color: white;
+    border: 2px solid white;
+    cursor: pointer;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+button:hover {
+    background-color: #333;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.flashes {
+    margin-top: 25px;
+}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}New Game{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/newgame.css') }}">
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/newgame.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>New Game</h1>
+    <form action="{{ url_for('newgame') }}" method="post" onsubmit="return validateForm()" novalidate>
+        <div class="form-group">
+            <label for="character_name">Character Name:</label>
+            <input type="text" id="character_name" name="character_name" required>
+        </div>
+        
+        <!-- <div class="form-group">
+            <label>Difficulty:</label>
+            <div class="radio-group">
+                <div class="radio-option">
+                    <input type="radio" id="easy" name="difficulty" value="easy">
+                    <label for="easy">Easy</label>
+                </div>
+                <div class="radio-option">
+                    <input type="radio" id="medium" name="difficulty" value="medium" checked>
+                    <label for="medium">Medium</label>
+                </div>
+                <div class="radio-option">
+                    <input type="radio" id="hard" name="difficulty" value="hard">
+                    <label for="hard">Hard</label>
+                </div>
+            </div>
+        </div> -->
+
+        <button type="submit">Start Game</button>
+    </form>
+    
+    <div class="flashes">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+</div>
+{% endblock %}

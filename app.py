@@ -130,9 +130,23 @@ def register():
         return redirect(url_for('login'))
     return render_template("register.html")
 
-@app.route("/newgame/")
+@app.route("/newgame/", methods=["GET", "POST"])
 def newgame():
-    return "New game"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    if request.method == "POST":
+        character_name = request.form.get('character_name', 'Player')
+        # TODO: Implement difficulty levels
+        difficulty = request.form.get('difficulty', 'medium')
+        
+        # Store character name in session
+        session['character_name'] = character_name
+        # session['difficulty'] = difficulty  # For future implementation
+        
+        return redirect(url_for('play'))
+        
+    return render_template("newgame.html")
 
 @app.route("/savedgames/")
 def savedgames():
@@ -169,7 +183,7 @@ def handle_connect():
         return
         
     user_id = session['user_id']
-    character_name = session['username']
+    character_name = session.get('character_name', session['username'])  # Fallback to username if no character name
 
     # Show loading state immediately
     emit('loading_state', {
@@ -178,8 +192,11 @@ def handle_connect():
     })
 
     # Create game session after loading screen is shown
-    game_session = GameSession(user_id, name=character_name) 
+    game_session = GameSession(user_id, name=character_name)
     active_sessions[user_id] = game_session
+
+    # Clean up session
+    session.pop('character_name', None)  # Remove character name from session
 
     # Send initial state once generation is complete
     emit('init_complete')
