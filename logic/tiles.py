@@ -11,11 +11,13 @@ tile_ids = {}  # Name -> ID mapping
 class ContainerComponent:
     capacity: int
     loot: List[str]
+    score: int = 0
     
     def to_dict(self) -> Dict:
         return {
             "capacity": self.capacity,
-            "loot": self.loot
+            "loot": self.loot,
+            "score": self.score
         }
 
 @dataclass 
@@ -89,7 +91,8 @@ class Tile:
                 container_data = tile_data['container']
                 tile.container = ContainerComponent(
                     capacity=container_data['capacity'],
-                    loot=container_data['loot']
+                    loot=container_data['loot'],
+                    score=container_data.get('score', 0)
                 )
             
             if 'interactible' in tile.modules and 'interactible' in tile_data:
@@ -122,7 +125,8 @@ class Tile:
                 container_data = tile_data['container']
                 self.container = ContainerComponent(
                     capacity=container_data['capacity'],
-                    loot=container_data['loot']
+                    loot=container_data['loot'],
+                    score=container_data.get('score', 0)
                 )
 
             if 'interactible' in self.modules and 'interactible' in tile_data:

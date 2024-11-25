@@ -57,6 +57,9 @@ class GameSession:
         self.player = Player(name, self.player_position)
         set_game_map(self.game_map)
 
+        # Add to existing init
+        self.score = 0
+
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
         self.event_log = []
@@ -163,6 +166,7 @@ class GameSession:
             "xp_to_next_level": self.xp_for_next_level,
             "character_level": self.level,
             "dungeon_level": self.dungeon_level,
+            "score": self.score,
             **enemy_info  # Unpack enemy info into state
         }
         
@@ -411,6 +415,7 @@ class GameSession:
             return
             
         container = tile['container']
+        self.score += container.get('score')
         num_items = randint(1, container['capacity'])
         
         # Award XP based on container type
@@ -590,6 +595,9 @@ class GameSession:
                 {"text": f"{entity.char} is defeated!", "color": "#00ff00"}
             ])
             
+            # Add score for defeating enemy
+            self.score += entity.score_value
+            
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
 
@@ -635,9 +643,6 @@ class GameSession:
          # Handle stairs descent
         if tile.get('interactible', {}).get('type') == 'stairs_down':
             if self.can_descend():
-                self.event_log.append([
-                    {"text": "You descend deeper into the dungeon...", "color": "#00ffff"}
-                ])
                 self.descend()
                 return True
             else:
@@ -679,6 +684,8 @@ class GameSession:
         """Check and process level up if applicable"""
         if self.xp >= self.xp_for_next_level:
             self.level += 1
+            # Add score for level up
+            self.score += 300
             if self.level_up_pattern == "stamina":
                 self.max_stamina += 1
                 self.stamina = self.max_stamina
@@ -699,6 +706,8 @@ class GameSession:
     
     def descend(self):
         """Handle descent to next dungeon level"""
+        # Add score for clearing level
+        self.score += 1000
         # Generate new dungeon with increased difficulty
         self.event_log.append([
             {"text": "You descend deeper into the dungeon...", "color": "#00ffff"}

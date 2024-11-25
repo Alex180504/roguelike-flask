@@ -93,6 +93,8 @@ class Entity:
         self.max_hp = 0
         self.stamina = 0
         self.max_stamina = 0
+        self.xp_value = 0
+        self.score_value = 0
         
         # Optional components
         self.combat: Optional[MeleeCombatComponent] = None
@@ -127,6 +129,7 @@ class Entity:
             self.stamina = entity_data['stamina']
             self.max_stamina = entity_data['max_stamina']
             self.xp_value = entity_data.get('xp_value', 25)
+            self.score_value = entity_data.get('score_value', 30)
             self.modules = entity_data.get('modules', self.modules)
             # Optional components
             if 'combat' in self.modules and 'combat' in entity_data:

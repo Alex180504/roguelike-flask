@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         document.getElementById('enemy-info').textContent = 
             `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
         document.getElementById('player-info').textContent = 
-            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
+            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
         
         const inventory = document.getElementById('inventory');
         inventory.innerHTML = '';

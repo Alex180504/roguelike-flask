@@ -134,55 +134,34 @@ def register():
 def newgame():
     return "New game"
 
+@app.route("/savedgames/")
+def savedgames():
+    return "Saved games"
+
+@app.route("/playerlog/")
+def playerlog():
+    return "Player log"
+
+@app.route("/leaderboard/")
+def leaderboard():
+    return "Leaderboard"
+
+@app.route("/account/")
+def account():
+    return "Account"
+
+@app.route("/logout/")
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
 @app.route("/play/")
 def play():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-        
-    user_id = session['user_id']
-    character_name = session['username']
 
-    return render_template("play.html",
-        enemy_name="None",
-        enemy_hp=0,
-        enemy_max_hp=0,
-        enemy_stamina=0,
-        enemy_max_stamina=0,
-        player_hp=20,
-        player_max_hp=20,
-        player_stamina=10,
-        player_max_stamina=10,
-        xp=0,
-        xp_to_next_level=100,
-        character_level=1,
-        dungeon_level=1
-    )
-
-    # Emit loading state
-    socketio.emit('loading_state', {
-        'loading': True,
-        'message': 'Generating initial dungeon...'
-    }, namespace='/play')
-    
-    # Create new game session
-    game_session = GameSession(user_id, name=character_name)
-    active_sessions[user_id] = game_session
-    
-    # return render_template("play.html",
-    #     enemy_name="None",
-    #     enemy_hp=0,
-    #     enemy_max_hp=0,
-    #     enemy_stamina=0,
-    #     enemy_max_stamina=0,
-    #     player_hp=game_session.hp,
-    #     player_max_hp=game_session.max_hp,
-    #     player_stamina=game_session.stamina,
-    #     player_max_stamina=game_session.max_stamina,
-    #     xp=game_session.xp,
-    #     xp_to_next_level=100,
-    #     character_level=game_session.level,
-    #     dungeon_level=game_session.dungeon_level
-    # )
+    return render_template("play.html")
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():

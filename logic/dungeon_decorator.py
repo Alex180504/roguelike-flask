@@ -40,6 +40,7 @@ class DungeonDecorator:
             return all(abs(pos[0] - p[0]) + abs(pos[1] - p[1]) >= min_distance 
                       for p in container_positions)
 
+        # TODO: Refactor to use a single generic loop with a tile type : number dictionary as input
         # Place chests
         for _ in range(num_chests):
             valid_positions = [pos for pos in positions_to_try if is_valid_position(pos)]
@@ -62,7 +63,8 @@ class DungeonDecorator:
                 } if chest.breakable else None,
                 "container": {
                     "capacity": chest.container.capacity,
-                    "loot": chest.container.loot
+                    "loot": chest.container.loot,
+                    "score": chest.container.score
                 } if chest.container else None
             }
 
@@ -88,7 +90,8 @@ class DungeonDecorator:
                 } if barrel.breakable else None,
                 "container": {
                     "capacity": barrel.container.capacity,
-                    "loot": barrel.container.loot
+                    "loot": barrel.container.loot,
+                    "score": chest.container.score
                 } if barrel.container else None
             }
 

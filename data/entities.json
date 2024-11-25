@@ -9,6 +9,7 @@
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
         "xp_value": 25,
+        "score_value": 50,
         "combat": {
             "damage": 2,
             "defense": 0,
@@ -32,6 +33,7 @@
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
         "xp_value": 50,
+        "score_value": 100,
         "combat": {
             "damage": 4,
             "defense": 3,
@@ -55,6 +57,7 @@
         "max_stamina": 5,
         "modules": ["combat", "inventory"],
         "xp_value": 75,
+        "score_value": 150,
         "combat": {
             "damage": 4,
             "defense": 3,
