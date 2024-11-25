@@ -134,40 +134,57 @@ def register():
 def newgame():
     return "New game"
 
+@app.route("/savedgames/")
+def savedgames():
+    return "Saved games"
+
+@app.route("/playerlog/")
+def playerlog():
+    return "Player log"
+
+@app.route("/leaderboard/")
+def leaderboard():
+    return "Leaderboard"
+
+@app.route("/account/")
+def account():
+    return "Account"
+
+@app.route("/logout/")
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
 @app.route("/play/")
 def play():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-        
-    user_id = session['user_id']
-    character_name = session['username']  # TODO: Change to character namr after start page is implemented
-    # Create new game session
-    game_session = GameSession(user_id, name=character_name)
-    active_sessions[user_id] = game_session
-    
-    # Pass initial state to template
-    return render_template("play.html",
-        enemy_name="None",
-        enemy_hp=0,
-        enemy_max_hp=0,
-        enemy_stamina=0,
-        enemy_max_stamina=0,
-        player_hp=game_session.hp,
-        player_max_hp=game_session.max_hp,
-        player_stamina=game_session.stamina,
-        player_max_stamina=game_session.max_stamina,
-        xp=game_session.xp,
-        xp_to_next_level=100,
-        character_level=game_session.level,
-        dungeon_level=game_session.dungeon_level
-    )
+
+    return render_template("play.html")
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():
     if 'user_id' not in session:
-        return False
-    emit('response', {'message': 'Connected to game'})
+        return
+        
+    user_id = session['user_id']
+    character_name = session['username']
 
+    # Show loading state immediately
+    emit('loading_state', {
+        'loading': True,
+        'message': 'Generating initial dungeon...'
+    })
+
+    # Create game session after loading screen is shown
+    game_session = GameSession(user_id, name=character_name) 
+    active_sessions[user_id] = game_session
+
+    # Send initial state once generation is complete
+    emit('init_complete')
+
+@socketio.on('init', namespace='/play')
 def handle_init(data):
     if 'user_id' not in session:
         return
@@ -175,13 +192,14 @@ def handle_init(data):
     user_id = session['user_id']
     if user_id in active_sessions:
         game_session = active_sessions[user_id]
-        width = data.get('width')    # Get dimensions from client
+        width = data.get('width')
         height = data.get('height')
         
-        emit('update', {
+        # Get initial game state
+        state = {
             "game_display": game_session.get_visible_map(width, height),
-            "event_log": "Game started",
-            "inventory_lines": game_session.get_inventory_display(), # Changed from "inventory": "Empty"
+            "event_log": [],
+            "inventory_lines": game_session.get_inventory_display(),
             "enemy_name": "None",
             "enemy_hp": 0,
             "enemy_max_hp": 0,
@@ -195,7 +213,13 @@ def handle_init(data):
             "xp_to_next_level": 100,
             "character_level": game_session.level,
             "dungeon_level": game_session.dungeon_level
-        })
+        }
+        
+        # Signal initialization complete
+        emit('init_complete')
+        
+        # Send initial state
+        emit('update', state)
 
 def calculate_initial_dimensions():
     return {'width': 80, 'height': 24}  # Default terminal size
@@ -221,13 +245,26 @@ def handle_input(data):
     width = data.get('width')
     height = data.get('height')
 
-    # Get game state after processing key
+    # Handle descent with loading state
+    if game_session.tile_under_player and '>' in game_session.tile_under_player.get('char', ''):
+        if game_session.can_descend():
+            emit('loading_state', {
+                'loading': True, 
+                'message': 'Descending to next level...'
+            })
+            
+            if game_session.descend():
+                state = game_session.get_state()
+                state["game_display"] = game_session.get_visible_map(width, height)
+                emit('update', state)
+                return
+            else:
+                emit('loading_state', {'loading': False})
+                return
+
+    # Process other input and get game state
     state = game_session.handle_key(key)
-    
-    # Add visible map to state
     state["game_display"] = game_session.get_visible_map(width, height)
-    
-    # Emit updated state
     emit('update', state)
 
 

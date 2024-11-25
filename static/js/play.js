@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', (event) => {
     const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port + '/play');
+    let inputLocked = false;  // Add input lock flag
+    const loadingScreen = document.getElementById('loading-screen');
 
     // Calculate visible map size based on container and font size
     function calculateMapDimensions() {
@@ -23,21 +25,38 @@ document.addEventListener('DOMContentLoaded', (event) => {
         return {width: cols, height: rows};
     }
 
+    function setLoading(isLoading) {
+        if (isLoading) {
+            loadingScreen.classList.add('loading');
+        } else {
+            loadingScreen.classList.remove('loading');
+        }
+    }
+
+    // Initial dimensions
     let mapDimensions = calculateMapDimensions();
+
+    // Show loading immediately on page load
+    setLoading(true);
 
     // Update dimensions on resize
     window.addEventListener('resize', () => {
         mapDimensions = calculateMapDimensions();
-        // Request new map with updated dimensions
-        socket.emit('input', {
-            action: null,
-            width: mapDimensions.width,
-            height: mapDimensions.height
-        });
+        if (!inputLocked) {  // Only send if not locked
+            socket.emit('input', {
+                action: null,
+                width: mapDimensions.width,
+                height: mapDimensions.height
+            });
+        }
     });
 
     // Handle key events
     document.addEventListener('keydown', (event) => {
+        if (inputLocked) {  // Ignore input while locked
+            return;
+        }
+
         let action;
         switch (event.key) {
             case 'w': case 'ArrowUp': action = 'up'; break;
@@ -48,11 +67,17 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'x': action = 'x'; break;
             case 'f': action = 'f'; break;
             case '1': case '2': case '3': action = event.key; break;
+            // DEBUG ONLY
+            case 'h': action = 'h'; break;
+            case 'j': action = 'j'; break;
+            // ----------------
             default: return;
         }
+
+        inputLocked = true;  // Lock input before sending
         socket.emit('input', {
             action: action,
-            width: mapDimensions.width,  
+            width: mapDimensions.width,
             height: mapDimensions.height
         });
     });
@@ -60,16 +85,32 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Connection handling
     socket.on('connect', () => {
         console.log('Connected to game server');
-        // Send initial dimensions immediately after connecting
-        const dims = calculateMapDimensions();
-        socket.emit('input', {
-            action: null,
-            width: dims.width,
-            height: dims.height 
+        // Request initial state
+        socket.emit('init', {
+            width: mapDimensions.width,
+            height: mapDimensions.height
         });
     });
 
+    // Add explicit init response handler
+    socket.on('init_complete', () => {
+        setLoading(false);
+        socket.emit('input', {
+            action: null,
+            width: mapDimensions.width,
+            height: mapDimensions.height
+        });
+    });
+
+    socket.on('loading_state', (data) => {
+        setLoading(data.loading);
+        if (data.message) {
+            document.querySelector('.loading-text').textContent = data.message;
+        }
+    });
+
     socket.on('update', (data) => {
+        setLoading(false);
         // Update game display
         const gameDisplay = document.getElementById('game-display');
         gameDisplay.innerHTML = '';
@@ -123,7 +164,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         document.getElementById('enemy-info').textContent = 
             `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
         document.getElementById('player-info').textContent = 
-            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Dungeon level: ${data.dungeon_level}`;
+            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
         
         const inventory = document.getElementById('inventory');
         inventory.innerHTML = '';
@@ -141,5 +182,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             inventory.appendChild(p);
     
         });
+
+        inputLocked = false;  // Unlock input after update
     });
 });

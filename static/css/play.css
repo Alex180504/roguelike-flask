@@ -1,3 +1,8 @@
+/* @font-face {
+    font-family: 'Press Start 2P';
+    src: url('../fonts/PressStart2P-Regular.ttf') format('truetype');   
+} */
+
 /* Container for game interface */
 .game-container {
     display: flex;
@@ -7,7 +12,7 @@
     color: white;
     height: 100vh; /* Full height */
     width: 100vw;  /* Full width */
-    box-sizing: border-box; /* Include padding and border in the element's total width and height */
+    box-sizing: border-box;
 }
 
 /* Top bar buttons */
@@ -21,9 +26,9 @@
 .top-button {
     background-color: #333;
     color: white;
-    padding: 5px 10px; /* Narrower padding */
+    padding: 5px 10px;
     border: none;
-    font-size: 14px; /* Smaller font size */
+    font-size: 14px;
     cursor: pointer;
     border-radius: 5px;
     width: fit-content;
@@ -35,11 +40,11 @@
 }
 
 #button-finish {
-    margin-right: auto; /* Align to the left */
+    margin-right: auto;
 }
 
 #button-exit {
-    margin-left: auto; /* Align to the right */
+    margin-left: auto;
 }
 
 .top-button:hover {
@@ -98,17 +103,36 @@
     border-left: 2px solid #444;
 }
 
-/* Bottom bar with stats */
+/* Bottom bar modifications */
 .bottom-bar {
     display: flex;
     justify-content: space-between;
     width: 100%;
-    max-width: 900px;
-    padding: 10px;
+    padding: 10px 20px;
     font-size: 14px;
     color: red;
     border-top: 2px solid #444;
     margin-top: 10px;
+    box-sizing: border-box;
+    background-color: #222;
+}
+
+/* Style the spans inside bottom bar */
+.bottom-bar span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; 
+}
+
+#enemy-info {
+    flex: 1;
+    text-align: left;
+    margin-right: 20px;
+}
+
+#player-info {
+    flex: 2;
+    text-align: right;
 }
 
 .event-log {
@@ -132,7 +156,7 @@
     font-size: 14px;
     line-height: 1.4;
     
-    /* Hide scrollbar but keep functionality */
+    /* Hide scrollbar */
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE/Edge */
 }
@@ -163,4 +187,48 @@
     margin: 0;
     padding: 0;
     line-height: 1.2;
+}
+
+/* Loading screen */
+.loading-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.loading-content {
+    text-align: center;
+}
+
+.loading-text {
+    color: #fff;
+    font-size: 24px;
+    margin-bottom: 20px;
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #333;
+    border-top: 5px solid #fff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Add loading state class */
+.loading {
+    display: flex !important;
 }

@@ -3,7 +3,6 @@
     "char": ".",
     "colour": "#808080",
     "is_walkable": true,
-    "is_interactable": false, 
     "is_transparent": true,
     "modules": []
   },
@@ -11,7 +10,6 @@
     "char": "#",
     "colour": "#d3d3d3",
     "is_walkable": false,
-    "is_interactable": false,
     "is_transparent": false,
     "modules": []
   },
@@ -21,13 +19,15 @@
     "is_walkable": false,
     "is_interactable": true,
     "is_transparent": false,
-    "modules": []
+    "modules": ["interactible"],
+    "interactible": {
+      "transforms_to": "door_open"
+    }
   },
   "door_open": {
     "char": "/",
     "colour": "#8b4513",
     "is_walkable": true,
-    "is_interactable": true,
     "is_transparent": true,
     "modules": []
   },
@@ -35,23 +35,17 @@
     "char": ">",
     "colour": "#d3d3d3",
     "is_walkable": true,
-    "is_interactable": true,
     "is_transparent": true,
-    "modules": []
-  },
-  "stairs_up": {
-    "char": "<",
-    "colour": "#d3d3d3", 
-    "is_walkable": true,
-    "is_interactable": true,
-    "is_transparent": true,
-    "modules": []
+    "modules": ["interactible"],
+    "interactible": {
+      "type": "stairs_down",
+      "transforms_to": "stairs_down"
+    }
   },
   "window": {
     "char": "☐",
     "colour": "#add8e6",
     "is_walkable": false,
-    "is_interactable": false,
     "is_transparent": true,
     "modules": []
   },
@@ -59,12 +53,12 @@
       "char": "○",
       "colour": "#8b4513",
       "is_walkable": false,
-      "is_interactable": true,
       "is_transparent": true,
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 3,
-          "loot": ["sword_basic", "plate_armor"]
+          "loot": ["sword_basic", "plate_armor"],
+          "score": 5
       },
       "breakable": {
           "hits_to_break": 3
@@ -74,12 +68,12 @@
       "char": "∏",
       "colour": "#ffd700",
       "is_walkable": false,
-      "is_interactable": true,
       "is_transparent": true,
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 5,
-          "loot": ["magic_sword", "plate_armor"]
+          "loot": ["magic_sword", "plate_armor"],
+          "score": 50
       },
       "breakable": {
           "hits_to_break": 1
