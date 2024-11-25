@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', (event) => {
     const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port + '/play');
     let inputLocked = false;  // Add input lock flag
+    const loadingScreen = document.getElementById('loading-screen');
 
     // Calculate visible map size based on container and font size
     function calculateMapDimensions() {
@@ -24,7 +25,19 @@ document.addEventListener('DOMContentLoaded', (event) => {
         return {width: cols, height: rows};
     }
 
+    function setLoading(isLoading) {
+        if (isLoading) {
+            loadingScreen.classList.add('loading');
+        } else {
+            loadingScreen.classList.remove('loading');
+        }
+    }
+
+    // Initial dimensions
     let mapDimensions = calculateMapDimensions();
+
+    // Show loading immediately on page load
+    setLoading(true);
 
     // Update dimensions on resize
     window.addEventListener('resize', () => {
@@ -72,17 +85,32 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Connection handling
     socket.on('connect', () => {
         console.log('Connected to game server');
-        // Initial update
-        if (!inputLocked) {
-            socket.emit('input', {
-                action: null,
-                width: mapDimensions.width,
-                height: mapDimensions.height
-            });
+        // Request initial state
+        socket.emit('init', {
+            width: mapDimensions.width,
+            height: mapDimensions.height
+        });
+    });
+
+    // Add explicit init response handler
+    socket.on('init_complete', () => {
+        setLoading(false);
+        socket.emit('input', {
+            action: null,
+            width: mapDimensions.width,
+            height: mapDimensions.height
+        });
+    });
+
+    socket.on('loading_state', (data) => {
+        setLoading(data.loading);
+        if (data.message) {
+            document.querySelector('.loading-text').textContent = data.message;
         }
     });
 
     socket.on('update', (data) => {
+        setLoading(false);
         // Update game display
         const gameDisplay = document.getElementById('game-display');
         gameDisplay.innerHTML = '';

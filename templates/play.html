@@ -31,6 +31,12 @@
         <span id="player-info">HP: {{ player_hp }}/{{ player_max_hp }} Stamina: {{ player_stamina }}/{{ player_max_stamina }} XP: {{ xp }}/{{ xp_to_next_level }} Character level: {{ character_level }} Dungeon level: {{ dungeon_level }}</span>
     </div>
 </div>
+<div class="loading-screen" id="loading-screen">
+    <div class="loading-content">
+        <div class="loading-text">Generating dungeon...</div>
+        <div class="loading-spinner"></div>
+    </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.0/socket.io.js"></script>
 <script src="{{ url_for('static', filename='js/play.js') }}"></script>
 </body>

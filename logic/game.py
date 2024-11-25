@@ -635,6 +635,9 @@ class GameSession:
          # Handle stairs descent
         if tile.get('interactible', {}).get('type') == 'stairs_down':
             if self.can_descend():
+                self.event_log.append([
+                    {"text": "You descend deeper into the dungeon...", "color": "#00ffff"}
+                ])
                 self.descend()
                 return True
             else:
@@ -695,24 +698,29 @@ class GameSession:
         return available_xp >= required_xp
     
     def descend(self):
-        # Generate new dungeon level
-        self.dungeon_level += 1 
-        self.initial_xp = self.xp
-
+        """Handle descent to next dungeon level"""
         # Generate new dungeon with increased difficulty
-        self.generator, self.game_map, self.entities, self.player_position, self.total_dungeon_xp = generate_dungeon(
-            width=len(self.game_map[0]),
-            height=len(self.game_map),
-            dungeon_level=self.dungeon_level
-        )
-
-        # Place player character
-        self.tile_under_player = self.game_map[self.player_position[0]][self.player_position[1]].copy()
-        self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
-        
         self.event_log.append([
             {"text": "You descend deeper into the dungeon...", "color": "#00ffff"}
         ])
+        
+
+        old_width = len(self.game_map[0])
+        old_height = len(self.game_map)
+        
+        self.dungeon_level += 1
+        self.initial_xp = self.xp
+
+        # Generate new dungeon
+        self.generator, self.game_map, self.entities, self.player_position, self.total_dungeon_xp = generate_dungeon(
+            width=old_width,
+            height=old_height,
+            dungeon_level=self.dungeon_level
+        )
+
+        # Place player
+        self.tile_under_player = self.game_map[self.player_position[0]][self.player_position[1]].copy()
+        self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         return True
     
     # DEBUG FUNCTIONS-----------------------------------------
