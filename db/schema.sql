@@ -14,6 +14,7 @@ CREATE TABLE User (
 CREATE TABLE Game (
     game_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
+    character_name TEXT,
     duration TEXT,
     score INTEGER,
     levels_cleared INTEGER,
@@ -27,8 +28,9 @@ CREATE TABLE Game (
 CREATE TABLE Saved_game (
     saved_game_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    game_map BLOB,
-    game_data BLOB,
-    player_data BLOB,
+    date_saved TEXT,
+    character_name TEXT,
+    score INTEGER,
+    game_session BLOB,
     FOREIGN KEY (user_id) REFERENCES User (user_id) ON DELETE CASCADE
 );

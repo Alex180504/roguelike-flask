@@ -6,8 +6,8 @@ function validateForm() {
         return false;
     }
     
-    if (characterName.length < 2 || characterName.length > 20) {
-        showFlashMessage('Character name must be between 2 and 20 characters.', 'error');
+    if (characterName.length > 15) {
+        showFlashMessage('Character name must be no longer than 15 characters.', 'error');
         return false;
     }
     

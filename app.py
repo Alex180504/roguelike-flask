@@ -148,9 +148,50 @@ def newgame():
         
     return render_template("newgame.html")
 
-@app.route("/savedgames/")
+@app.route("/savedgames/", methods=["GET", "POST"])
 def savedgames():
-    return "Saved games"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    if request.method == "POST":
+        action = request.form.get('action')
+        saved_game_id = request.form.get('saved_game_id')
+        
+        if not saved_game_id:
+            flash("Invalid request", "error")
+            return redirect(url_for('savedgames'))
+            
+        db = get_db()
+        cursor = db.cursor()
+        
+        if action == "delete":
+            cursor.execute("DELETE FROM Saved_game WHERE saved_game_id = ? AND user_id = ?", 
+                         (saved_game_id, session['user_id']))
+            db.commit()
+            flash("Game deleted successfully", "success")
+            
+        elif action == "load":
+            cursor.execute("SELECT game_session FROM Saved_game WHERE saved_game_id = ? AND user_id = ?",
+                         (saved_game_id, session['user_id']))
+            saved_game = cursor.fetchone()
+            if saved_game:
+                session['load_game_id'] = saved_game_id
+                return redirect(url_for('play'))
+            
+        return redirect(url_for('savedgames'))
+        
+    # Get saved games for user
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute("""
+        SELECT saved_game_id, date_saved, character_name, score 
+        FROM Saved_game 
+        WHERE user_id = ? 
+        ORDER BY date_saved DESC""", 
+        (session['user_id'],))
+    saved_games = cursor.fetchall()
+    
+    return render_template("savedgames.html", saved_games=saved_games)
 
 @app.route("/playerlog/")
 def playerlog():
