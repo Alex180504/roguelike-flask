@@ -230,39 +230,7 @@ def play():
     if 'user_id' not in session:
         return redirect(url_for('login'))
         
-    # Check for saved game to load
-    if 'load_game_id' in session:
-        saved_game_id = session.pop('load_game_id')
-        db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT game_session FROM Saved_game WHERE saved_game_id = ? AND user_id = ?",
-                     (saved_game_id, session['user_id']))
-        saved_game = cursor.fetchone()
-        
-        if saved_game:
-            # Restore game session from JSON
-            game_data = json.loads(saved_game[0])
-            game_session = GameSession.from_json(game_data)
-            active_sessions[session['user_id']] = game_session
-            
     return render_template("play.html")
-
-@app.route("/save", methods=["POST"])
-def save_game():
-    if 'user_id' not in session:
-        return jsonify({'error': 'Not logged in'}), 401
-        
-    user_id = session['user_id']
-    if user_id not in active_sessions:
-        return jsonify({'error': 'No active game'}), 400
-        
-    game_session = active_sessions[user_id]
-    
-    try:
-        save_game_session(game_session)
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():
@@ -270,22 +238,35 @@ def handle_connect():
         return
         
     user_id = session['user_id']
-    character_name = session.get('character_name', session['username'])  # Fallback to username if no character name
-
-    # Show loading state immediately
-    # emit('loading_state', {
-    #     'loading': True,
-    # })
-
-    # Create game session after loading screen is shown
+    
+    # Try to load latest autosave first
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute("""
+        SELECT game_session 
+        FROM Saved_game 
+        WHERE user_id = ? 
+        ORDER BY date_saved DESC 
+        LIMIT 1""", (user_id,))
+    saved_game = cursor.fetchone()
+    
+    if saved_game:
+        # Restore from autosave
+        try:
+            game_data = json.loads(saved_game[0])
+            game_session = GameSession.from_json(game_data)
+            active_sessions[user_id] = game_session
+            emit('init_complete')
+            return
+        except Exception as e:
+            print(f"Error loading autosave: {e}")
+    
+    # Create new session if no autosave exists
+    character_name = session.get('character_name', session['username'])
     game_session = GameSession(user_id, name=character_name)
     active_sessions[user_id] = game_session
-
-    # Clean up session
-    session.pop('character_name', None)  # Remove character name from session
-
-    # Send initial state once generation is complete
-    #emit('init_complete')
+    session.pop('character_name', None)
+    emit('init_complete')
 
 @socketio.on('init', namespace='/play')
 def handle_init(data):
@@ -319,7 +300,7 @@ def handle_init(data):
         }
         
         # Signal initialization complete
-        emit('init_complete')
+        #emit('init_complete')
         
         # Send initial state
         emit('update', state)
@@ -332,14 +313,30 @@ def handle_disconnect():
     if 'user_id' in session:
         user_id = session['user_id']
         if user_id in active_sessions:
-            # Autosave game before removing session
             game_session = active_sessions[user_id]
             try:
-                save_game_session(game_session)
+                save_game_session(game_session, is_autosave=True)
             except Exception as e:
                 print(f"Autosave failed: {e}")
             finally:
                 del active_sessions[user_id]
+
+@app.route("/save", methods=["POST"])
+def save_game():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not logged in'}), 401
+        
+    user_id = session['user_id']
+    if user_id not in active_sessions:
+        return jsonify({'error': 'No active game'}), 400
+        
+    game_session = active_sessions[user_id]
+    
+    try:
+        save_game_session(game_session, is_autosave=False)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @socketio.on('autosave', namespace='/play')
 def handle_autosave():
@@ -353,18 +350,43 @@ def handle_autosave():
             except Exception as e:
                 emit('autosave_complete', {'success': False, 'error': str(e)})
 
-def save_game_session(game_session):
+def save_game_session(game_session, is_autosave=True):
     """Helper function to save game session to database"""
     db = get_db()
     cursor = db.cursor()
     
     # Convert game session to JSON
     game_data = json.dumps(game_session.to_json())
-    
+
+    # Check for existing save
     cursor.execute("""
-        INSERT INTO Saved_game (user_id, date_saved, character_name, score, game_session)
-        VALUES (?, datetime('now'), ?, ?, ?)
-    """, (game_session.user_id, game_session.player_name, game_session.score, game_data))
+        SELECT saved_game_id 
+        FROM Saved_game 
+        WHERE user_id = ? 
+        ORDER BY date_saved DESC
+        LIMIT 1""", (game_session.user_id,))
+    existing_save = cursor.fetchone()
+
+    if existing_save:
+        # Update existing save
+        cursor.execute("""
+            UPDATE Saved_game 
+            SET date_saved = datetime('now'),
+                character_name = ?,
+                score = ?,
+                game_session = ?
+            WHERE saved_game_id = ?
+        """, (game_session.player_name, game_session.score, 
+              game_data, existing_save[0]))
+    else:
+        # Create new save
+        cursor.execute("""
+            INSERT INTO Saved_game 
+            (user_id, date_saved, character_name, score, game_session)
+            VALUES (?, datetime('now'), ?, ?, ?)
+        """, (game_session.user_id, game_session.player_name, 
+              game_session.score, game_data))
+    
     db.commit()
 
 @socketio.on('input', namespace='/play')

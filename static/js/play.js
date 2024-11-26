@@ -213,9 +213,36 @@ document.addEventListener('DOMContentLoaded', (event) => {
     });
 
     // Handle window close/navigation
-    window.addEventListener('beforeunload', (event) => {
+    window.addEventListener('beforeunload', async (event) => {
         if (socket.connected) {
-            socket.emit('autosave');
+            // Block unload briefly to allow save
+            event.preventDefault();
+            event.returnValue = '';
+            
+            // Try to save
+            try {
+                await fetch('/save', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    keepalive: true // Ensure request completes even if page unloads
+                });
+            } catch (e) {
+                console.error('Failed to save game state:', e);
+            }
         }
+    });
+
+    // Handle reconnection
+    socket.on('connect', () => {
+        console.log('Connected to game server');
+        socket.emit('init', {
+            width: mapDimensions.width,
+            height: mapDimensions.height 
+        });
+    });
+
+    socket.on('disconnect', () => {
+        console.log('Disconnected from server');
+        setLoading(true);
     });
 });
