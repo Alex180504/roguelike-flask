@@ -1,7 +1,7 @@
 # items.py
 import json
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 @dataclass
 class WeaponComponent:
@@ -32,9 +32,48 @@ class ArmorComponent:
         }
 
 class Item:
+    def to_json(self) -> Dict:
+        """Convert item to JSON-serializable dict"""
+        data = {
+            "id": self.id,
+            "name": self.name,
+            "modules": self.modules,
+            "color": self.color,
+            "char": self.char
+        }
+        if self.weapon:
+            data["weapon"] = self.weapon.to_dict()
+        if self.armor:
+            data["armor"] = self.armor.to_dict()
+        return data
+
+    @classmethod
+    def from_json(cls, data: Union[str, Dict]) -> 'Item':
+        """Create item from JSON data or item ID"""
+        if isinstance(data, str):
+            # Existing from_json implementation for loading from ID
+            return cls._from_id(data)
+        
+        # Create from serialized data
+        item = cls(
+            id=data['id'],
+            name=data['name'],
+            modules=data['modules'],
+            color=data.get('color', '#ffffff'),
+            char=data['char']
+        )
+        
+        if 'weapon' in data:
+            item.weapon = WeaponComponent(**data['weapon'])
+        if 'armor' in data:
+            item.armor = ArmorComponent(**data['armor'])
+            
+        return item
+
     @staticmethod
-    def from_json(item_id: str) -> "Item":
-        """Load item from JSON by ID with all attributes"""
+    def _from_id(item_id: str) -> 'Item':
+        """Load item from JSON file by ID"""
+        # Move existing from_json implementation here
         with open("data/items.json") as f:
             data = json.load(f)
             item_data = data[item_id]

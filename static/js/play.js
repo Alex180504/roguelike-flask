@@ -185,4 +185,37 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
         inputLocked = false;  // Unlock input after update
     });
+
+    // Handle save and quit button
+    document.getElementById('button-exit').addEventListener('click', async () => {
+        setLoading(true);
+        
+        try {
+            const response = await fetch('/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                // Redirect to home after successful save
+                window.location.href = '/';
+            } else {
+                alert('Failed to save game: ' + data.error);
+            }
+        } catch (error) {
+            alert('Error saving game');
+        } finally {
+            setLoading(false);
+        }
+    });
+
+    // Handle window close/navigation
+    window.addEventListener('beforeunload', (event) => {
+        if (socket.connected) {
+            socket.emit('autosave');
+        }
+    });
 });

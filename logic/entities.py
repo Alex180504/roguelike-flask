@@ -39,6 +39,13 @@ class MeleeCombatComponent:
             "in_combat": self.in_combat
         }
 
+    def to_json(self) -> Dict:
+        return {
+            "damage": self.damage,
+            "defense": self.defense,
+            "aggro_range": self.aggro_range
+        }
+
 @dataclass
 class InventoryComponent:
     capacity: int
@@ -77,6 +84,13 @@ class InventoryComponent:
         return {
             "capacity": self.capacity,
             "items": [item.id if item else None for item in self.items]
+        }
+
+    def to_json(self) -> Dict:
+        return {
+            "capacity": self.capacity,
+            "possible_drops": self.possible_drops,
+            "items": [item.id if item else None for item in (self.items or [])]
         }
     
 class Entity:
@@ -196,6 +210,67 @@ class Entity:
         if self.inventory:
             data["inventory"] = self.inventory.to_dict()
         return data
+
+    def to_json(self) -> Dict:
+        """Convert entity to JSON-serializable dict"""
+        data = {
+            "id": self.id,
+            "char": self.char,
+            "color": self.color,
+            "position": self.position,
+            "name": self.name,
+            "hp": self.hp,
+            "max_hp": self.max_hp,
+            "stamina": self.stamina,
+            "max_stamina": self.max_stamina,
+            "xp_value": self.xp_value,
+            "score_value": self.score_value,
+            "modules": self.modules
+        }
+        if self.combat:
+            data["combat"] = self.combat.to_json()
+        if self.inventory:
+            data["inventory"] = self.inventory.to_json()
+        return data
+
+    @classmethod
+    def from_json(cls, data: Dict) -> 'Entity':
+        """Create entity from JSON data"""
+        entity = cls(
+            id=data['id'],
+            char=data['char'],
+            color=data['color'],
+            position=data['position'],
+            modules=data['modules']
+        )
+        
+        entity.name = data['name']
+        entity.hp = data['hp']
+        entity.max_hp = data['max_hp']
+        entity.stamina = data['stamina']
+        entity.max_stamina = data['max_stamina']
+        entity.xp_value = data['xp_value']
+        entity.score_value = data['score_value']
+
+        if 'combat' in data:
+            entity.combat = MeleeCombatComponent(
+                damage=data['combat']['damage'],
+                defense=data['combat']['defense'],
+                aggro_range=data['combat']['aggro_range']
+            )
+
+        if 'inventory' in data:
+            entity.inventory = InventoryComponent(
+                capacity=data['inventory']['capacity'],
+                possible_drops=data['inventory']['possible_drops']
+            )
+            if data['inventory']['items']:
+                entity.inventory.items = [
+                    Item.from_json(item_id) if item_id else None 
+                    for item_id in data['inventory']['items']
+                ]
+
+        return entity
 
     def update(self, player_pos: List[int], dungeon: 'dungeonGenerator') -> None:
         """Update entity state and position"""

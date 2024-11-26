@@ -29,20 +29,20 @@
         {% for game in saved_games %}
         <div class="saved-game">
             <div class="game-info">
-                <span class="character-name">{{ game['character_name'] }}</span>
-                <span class="score">Score: {{ game['score'] }}</span>
-                <span class="date">{{ game['date_saved'] }}</span>
+                <span class="character-name">{{ game.character_name }}</span>
+                <span class="score">Score: {{ game.score }}</span>
+                <span class="date">{{ game.date_saved }}</span>
             </div>
             <div class="game-actions">
                 <form action="{{ url_for('savedgames') }}" method="post" class="action-form">
-                    <input type="hidden" name="saved_game_id" value="{{ game['saved_game_id'] }}">
+                    <input type="hidden" name="saved_game_id" value="{{ game.saved_game_id }}">
                     <input type="hidden" name="action" value="load">
                     <button type="submit" class="action-button load">Load</button>
                 </form>
                 <form action="{{ url_for('savedgames') }}" method="post" class="action-form">
-                    <input type="hidden" name="saved_game_id" value="{{ game['saved_game_id'] }}">
+                    <input type="hidden" name="saved_game_id" value="{{ game.saved_game_id }}">
                     <input type="hidden" name="action" value="delete">
-                    <button type="submit" class="action-button delete" onclick="return confirm('Are you sure you want to delete this save?')">Delete</button>
+                    <button type="submit" class="action-button delete">Delete</button>
                 </form>
             </div>
         </div>

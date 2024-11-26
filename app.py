@@ -5,7 +5,7 @@ import bcrypt
 import re
 from datetime import timedelta
 from logic.game import GameSession
-
+import json
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
@@ -165,31 +165,46 @@ def savedgames():
         cursor = db.cursor()
         
         if action == "delete":
-            cursor.execute("DELETE FROM Saved_game WHERE saved_game_id = ? AND user_id = ?", 
-                         (saved_game_id, session['user_id']))
+            cursor.execute("""
+                DELETE FROM Saved_game 
+                WHERE saved_game_id = ? AND user_id = ?
+            """, (saved_game_id, session['user_id']))
             db.commit()
             flash("Game deleted successfully", "success")
             
         elif action == "load":
-            cursor.execute("SELECT game_session FROM Saved_game WHERE saved_game_id = ? AND user_id = ?",
-                         (saved_game_id, session['user_id']))
+            cursor.execute("""
+                SELECT game_session 
+                FROM Saved_game 
+                WHERE saved_game_id = ? AND user_id = ?
+            """, (saved_game_id, session['user_id']))
             saved_game = cursor.fetchone()
+            
             if saved_game:
                 session['load_game_id'] = saved_game_id
                 return redirect(url_for('play'))
-            
+            else:
+                flash("Save game not found", "error")
+                
         return redirect(url_for('savedgames'))
         
-    # Get saved games for user
+    # Format dates and fetch all save data
     db = get_db()
     cursor = db.cursor()
     cursor.execute("""
-        SELECT saved_game_id, date_saved, character_name, score 
+        SELECT saved_game_id, datetime(date_saved) as date_saved, 
+               character_name, score 
         FROM Saved_game 
         WHERE user_id = ? 
-        ORDER BY date_saved DESC""", 
-        (session['user_id'],))
-    saved_games = cursor.fetchall()
+        ORDER BY date_saved DESC
+    """, (session['user_id'],))
+    
+    saved_games = [{
+        'saved_game_id': row[0],
+        'date_saved': row[1].replace('T', ' '),  # Format datetime
+        'character_name': row[2],
+        'score': row[3]
+    } for row in cursor.fetchall()]
     
     return render_template("savedgames.html", saved_games=saved_games)
 
@@ -210,13 +225,44 @@ def logout():
     session.clear()
     return redirect(url_for('login'))
 
-
-@app.route("/play/")
+@app.route("/play")
 def play():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-
+        
+    # Check for saved game to load
+    if 'load_game_id' in session:
+        saved_game_id = session.pop('load_game_id')
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute("SELECT game_session FROM Saved_game WHERE saved_game_id = ? AND user_id = ?",
+                     (saved_game_id, session['user_id']))
+        saved_game = cursor.fetchone()
+        
+        if saved_game:
+            # Restore game session from JSON
+            game_data = json.loads(saved_game[0])
+            game_session = GameSession.from_json(game_data)
+            active_sessions[session['user_id']] = game_session
+            
     return render_template("play.html")
+
+@app.route("/save", methods=["POST"])
+def save_game():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not logged in'}), 401
+        
+    user_id = session['user_id']
+    if user_id not in active_sessions:
+        return jsonify({'error': 'No active game'}), 400
+        
+    game_session = active_sessions[user_id]
+    
+    try:
+        save_game_session(game_session)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():
@@ -227,10 +273,9 @@ def handle_connect():
     character_name = session.get('character_name', session['username'])  # Fallback to username if no character name
 
     # Show loading state immediately
-    emit('loading_state', {
-        'loading': True,
-        'message': 'Generating initial dungeon...'
-    })
+    # emit('loading_state', {
+    #     'loading': True,
+    # })
 
     # Create game session after loading screen is shown
     game_session = GameSession(user_id, name=character_name)
@@ -240,7 +285,7 @@ def handle_connect():
     session.pop('character_name', None)  # Remove character name from session
 
     # Send initial state once generation is complete
-    emit('init_complete')
+    #emit('init_complete')
 
 @socketio.on('init', namespace='/play')
 def handle_init(data):
@@ -287,7 +332,40 @@ def handle_disconnect():
     if 'user_id' in session:
         user_id = session['user_id']
         if user_id in active_sessions:
-            del active_sessions[user_id]
+            # Autosave game before removing session
+            game_session = active_sessions[user_id]
+            try:
+                save_game_session(game_session)
+            except Exception as e:
+                print(f"Autosave failed: {e}")
+            finally:
+                del active_sessions[user_id]
+
+@socketio.on('autosave', namespace='/play')
+def handle_autosave():
+    if 'user_id' in session:
+        user_id = session['user_id']
+        if user_id in active_sessions:
+            game_session = active_sessions[user_id]
+            try:
+                save_game_session(game_session)
+                emit('autosave_complete', {'success': True})
+            except Exception as e:
+                emit('autosave_complete', {'success': False, 'error': str(e)})
+
+def save_game_session(game_session):
+    """Helper function to save game session to database"""
+    db = get_db()
+    cursor = db.cursor()
+    
+    # Convert game session to JSON
+    game_data = json.dumps(game_session.to_json())
+    
+    cursor.execute("""
+        INSERT INTO Saved_game (user_id, date_saved, character_name, score, game_session)
+        VALUES (?, datetime('now'), ?, ?, ?)
+    """, (game_session.user_id, game_session.player_name, game_session.score, game_data))
+    db.commit()
 
 @socketio.on('input', namespace='/play')
 def handle_input(data):
@@ -304,21 +382,21 @@ def handle_input(data):
     height = data.get('height')
 
     # Handle descent with loading state
-    if game_session.tile_under_player and '>' in game_session.tile_under_player.get('char', ''):
-        if game_session.can_descend():
-            emit('loading_state', {
-                'loading': True, 
-                'message': 'Descending to next level...'
-            })
+    # if game_session.tile_under_player and '>' in game_session.tile_under_player.get('char', ''):
+    #     if game_session.can_descend():
+    #         emit('loading_state', {
+    #             'loading': True, 
+    #             'message': 'Descending to next level...'
+    #         })
             
-            if game_session.descend():
-                state = game_session.get_state()
-                state["game_display"] = game_session.get_visible_map(width, height)
-                emit('update', state)
-                return
-            else:
-                emit('loading_state', {'loading': False})
-                return
+    #         if game_session.descend():
+    #             state = game_session.get_state()
+    #             state["game_display"] = game_session.get_visible_map(width, height)
+    #             emit('update', state)
+    #             return
+    #         else:
+    #             emit('loading_state', {'loading': False})
+    #             return
 
     # Process other input and get game state
     state = game_session.handle_key(key)

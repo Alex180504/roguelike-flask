@@ -1,3 +1,4 @@
+from time import time
 from typing import Dict, List, Tuple, Optional
 from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR, EMPTY, CAVE, OBSTACLE, DEADEND
 from logic.tiles import tiles, init_tiles, Tile
@@ -59,6 +60,14 @@ class GameSession:
 
         # Add to existing init
         self.score = 0
+
+        # Game statistics
+        self.start_time = time()
+        self.play_time = 0
+        self.turns = 0
+        self.levels_cleared = 0
+        self.enemies_killed = 0
+        self.items_found = 0
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
@@ -172,6 +181,7 @@ class GameSession:
         
     def move(self, direction: str) -> bool:
         """Handle player movement"""
+        self.turns += 1
         # Store old position for enemy pathfinding
         old_position = self.player_position.copy()
         
@@ -446,6 +456,7 @@ class GameSession:
                 {"text": f"{item.name} ", "color": item.color},
                 {"text": "!", "color": "#ffffff"}
             ])
+        self.items_found += 1
 
     def update_entities(self, old_position):
         """Update all entities and resolve combat"""
@@ -597,6 +608,7 @@ class GameSession:
             
             # Add score for defeating enemy
             self.score += entity.score_value
+            self.enemies_killed += 1
             
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
@@ -730,6 +742,7 @@ class GameSession:
         # Place player
         self.tile_under_player = self.game_map[self.player_position[0]][self.player_position[1]].copy()
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
+        self.levels_cleared += 1
         return True
     
     # DEBUG FUNCTIONS-----------------------------------------
@@ -782,6 +795,80 @@ class GameSession:
                 pass
 
     #---------------------------------------------------------
+
+    def to_json(self) -> dict:
+        """Convert game session to JSON-serializable dict"""
+        return {
+            'user_id': self.user_id,
+            'player_name': self.player_name,
+            'dungeon_level': self.dungeon_level,
+            'player_position': self.player_position,
+            'player_stats': {
+                'hp': self.hp,
+                'max_hp': self.max_hp,
+                'stamina': self.stamina, 
+                'max_stamina': self.max_stamina,
+                'xp': self.xp,
+                'level': self.level
+            },
+            'game_stats': {
+                'play_time': time() - self.start_time,  # Calculate elapsed time
+                'turns': self.turns,
+                'levels_cleared': self.levels_cleared,
+                'enemies_killed': self.enemies_killed,
+                'items_found': self.items_found,
+                'score': self.score
+            },
+            'inventory': [item.to_json() for item in self.inventory],
+            'equipment': {
+                slot: item.to_json() if item else None 
+                for slot, item in self.equipment_slots.items()
+            },
+            'game_map': self.game_map,
+            'entities': [entity.to_json() for entity in self.entities]
+        }
+
+    @classmethod 
+    def from_json(cls, data: dict) -> 'GameSession':
+        """Create game session from JSON data"""
+        session = cls(
+            user_id=data['user_id'],
+            name=data['player_name']
+        )
+        
+        # Restore stats
+        session.dungeon_level = data['dungeon_level']
+        session.player_position = data['player_position']
+        
+        player_stats = data['player_stats']
+        session.hp = player_stats['hp']
+        session.max_hp = player_stats['max_hp'] 
+        session.stamina = player_stats['stamina']
+        session.max_stamina = player_stats['max_stamina']
+        session.xp = player_stats['xp']
+        session.level = player_stats['level']
+        
+        # Restore game statistics
+        game_stats = data['game_stats']
+        session.start_time = time() - game_stats['play_time']
+        session.turns = game_stats['turns']
+        session.levels_cleared = game_stats['levels_cleared']
+        session.enemies_killed = game_stats['enemies_killed']
+        session.items_found = game_stats['items_found']
+        session.score = game_stats['score']
+        
+        # Restore inventory and equipment
+        session.inventory = [Item.from_json(item) for item in data['inventory']]
+        session.equipment_slots = {
+            slot: Item.from_json(item) if item else None
+            for slot, item in data['equipment'].items()
+        }
+        
+        # Restore map and entities
+        session.game_map = data['game_map']
+        session.entities = [Entity.from_json(entity) for entity in data['entities']]
+        
+        return session
 
 def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int], float]:
     """
