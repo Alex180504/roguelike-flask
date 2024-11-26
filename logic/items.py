@@ -32,30 +32,26 @@ class ArmorComponent:
         }
 
 class Item:
-    def to_json(self) -> Dict:
-        """Convert item to JSON-serializable dict"""
-        data = {
-            "id": self.id,
-            "name": self.name,
-            "modules": self.modules,
-            "color": self.color,
-            "char": self.char
-        }
-        if self.weapon:
-            data["weapon"] = self.weapon.to_dict()
-        if self.armor:
-            data["armor"] = self.armor.to_dict()
-        return data
-
-    @classmethod
-    def from_json(cls, data: Union[str, Dict]) -> 'Item':
-        """Create item from JSON data or item ID"""
+    @staticmethod 
+    def from_json(data: Union[str, Dict]) -> 'Item':
+        """Load item from JSON data or item ID"""
         if isinstance(data, str):
-            # Existing from_json implementation for loading from ID
-            return cls._from_id(data)
-        
-        # Create from serialized data
-        item = cls(
+            # If given a string ID, load from items.json
+            with open("data/items.json") as f:
+                items_data = json.load(f)
+                if data not in items_data:
+                    raise ValueError(f"No item data for ID: {data}")
+                item_data = items_data[data]
+                item_data['id'] = data  # Add ID to data
+                return Item._from_data(item_data)
+        else:
+            # If given JSON data directly
+            return Item._from_data(data)
+
+    @staticmethod
+    def _from_data(data: Dict) -> 'Item':
+        """Create item from JSON data dictionary"""
+        item = Item(
             id=data['id'],
             name=data['name'],
             modules=data['modules'],
@@ -63,50 +59,39 @@ class Item:
             char=data['char']
         )
         
-        if 'weapon' in data:
-            item.weapon = WeaponComponent(**data['weapon'])
-        if 'armor' in data:
-            item.armor = ArmorComponent(**data['armor'])
+        # Initialize weapon component
+        if 'weapon' in item.modules and 'weapon' in data:
+            weapon_data = data['weapon']
+            item.weapon = WeaponComponent(
+                weapon_type=weapon_data['type'],
+                damage=weapon_data['damage'],
+                crit_damage=weapon_data['crit_damage'],
+                crit_chance=weapon_data['crit_chance']
+            )
+            
+        # Initialize armor component    
+        if 'armor' in item.modules and 'armor' in data:
+            armor_data = data['armor']
+            item.armor = ArmorComponent(
+                armor_type=armor_data['type'],
+                defense=armor_data['defense'],
+                durability=armor_data['durability']
+            )
             
         return item
 
-    @staticmethod
-    def _from_id(item_id: str) -> 'Item':
-        """Load item from JSON file by ID"""
-        # Move existing from_json implementation here
-        with open("data/items.json") as f:
-            data = json.load(f)
-            item_data = data[item_id]
-            
-            # Create item with basic attributes
-            item = Item(
-                id=item_id,
-                name=item_data['name'],
-                modules=item_data['modules'],
-                color=item_data.get('color', '#ffffff'),
-                char=item_data['char']
-            )
-            
-            # Initialize components
-            if 'weapon' in item.modules:
-                weapon_data = item_data['weapon']
-                item.weapon = WeaponComponent(
-                    weapon_type=weapon_data['type'],
-                    damage=weapon_data['damage'],
-                    crit_damage=weapon_data['crit_damage'],
-                    crit_chance=weapon_data['crit_chance']
-                )
-                
-            if 'armor' in item.modules:
-                armor_data = item_data['armor']
-                item.armor = ArmorComponent(
-                    armor_type=armor_data['type'],
-                    defense=armor_data['defense'],
-                    durability=armor_data['durability']
-                )
-                
-            return item
-        
+    def to_json(self) -> Dict:
+        """Convert item to JSON-serializable dict"""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "modules": self.modules,
+            "color": self.color,
+            "char": self.char,
+            "weapon": self.weapon.to_dict() if self.weapon else None,
+            "armor": self.armor.to_dict() if self.armor else None
+        }
+
     def __init__(self, id: str, name: str, modules: List[str], color: str = "#ffffff", char: str = "?"):
         self.id = id
         self.name = name

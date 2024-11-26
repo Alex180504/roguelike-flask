@@ -812,7 +812,7 @@ class GameSession:
                 'level': self.level
             },
             'game_stats': {
-                'play_time': time() - self.start_time,  # Calculate elapsed time
+                'play_time': time() - self.start_time,
                 'turns': self.turns,
                 'levels_cleared': self.levels_cleared,
                 'enemies_killed': self.enemies_killed,
@@ -821,14 +821,14 @@ class GameSession:
             },
             'inventory': [item.to_json() for item in self.inventory],
             'equipment': {
-                slot: item.to_json() if item else None 
+                slot: item.to_json() if item is not None else None 
                 for slot, item in self.equipment_slots.items()
             },
             'game_map': self.game_map,
             'entities': [entity.to_json() for entity in self.entities]
         }
 
-    @classmethod 
+    @classmethod
     def from_json(cls, data: dict) -> 'GameSession':
         """Create game session from JSON data"""
         session = cls(
@@ -860,7 +860,7 @@ class GameSession:
         # Restore inventory and equipment
         session.inventory = [Item.from_json(item) for item in data['inventory']]
         session.equipment_slots = {
-            slot: Item.from_json(item) if item else None
+            slot: Item.from_json(item) if item is not None else None
             for slot, item in data['equipment'].items()
         }
         
