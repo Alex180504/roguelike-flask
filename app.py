@@ -138,7 +138,7 @@ def newgame():
     if request.method == "POST":
         character_name = request.form.get('character_name', 'Player')
         # TODO: Implement difficulty levels
-        difficulty = request.form.get('difficulty', 'medium')
+        #difficulty = request.form.get('difficulty', 'medium')
         
         # Store character name in session
         session['character_name'] = character_name
@@ -238,10 +238,49 @@ def handle_connect():
         return
         
     user_id = session['user_id']
-    
-    # Try to load latest autosave first
     db = get_db()
     cursor = db.cursor()
+
+    # Load specific saved game
+    if 'load_game_id' in session and 'character_name' not in session:
+        print("Loading specific save game, game_id:", session.get('load_game_id'))
+        cursor.execute("""
+            SELECT game_session 
+            FROM Saved_game 
+            WHERE saved_game_id = ? AND user_id = ?
+        """, (session['load_game_id'], user_id))
+        saved_game = cursor.fetchone()
+        
+        if saved_game:
+            try:
+                game_data = json.loads(saved_game[0])
+                game_session = GameSession.from_json(game_data)
+                active_sessions[user_id] = game_session
+                session.pop('load_game_id', None)
+                emit('init_complete')
+                return
+            except Exception as e:
+                print(f"Error loading saved game: {e}")
+                session.pop('load_game_id', None)
+    
+    # Create a new game
+    if 'character_name' in session:
+        print("Creating new game")
+        character_name = session.pop('character_name')
+        cursor.execute("""
+            INSERT INTO Saved_game 
+            (user_id, date_saved, character_name, score, game_session)
+            VALUES (?, datetime('now'), ?, 0, '{}')
+        """, (user_id, character_name))
+        db.commit()
+        game_id = cursor.lastrowid
+        game_session = GameSession(user_id, game_id=game_id, name=character_name)
+        active_sessions[user_id] = game_session
+        emit('init_complete')
+        return  # Add return here to prevent autosave loading
+
+    # Load latest autosave
+    print("Loading latest autosave")
     cursor.execute("""
         SELECT game_session 
         FROM Saved_game 
@@ -249,9 +288,7 @@ def handle_connect():
         ORDER BY date_saved DESC 
         LIMIT 1""", (user_id,))
     saved_game = cursor.fetchone()
-    
     if saved_game:
-        # Restore from autosave
         try:
             game_data = json.loads(saved_game[0])
             game_session = GameSession.from_json(game_data)
@@ -260,13 +297,8 @@ def handle_connect():
             return
         except Exception as e:
             print(f"Error loading autosave: {e}")
-    
-    # Create new session if no autosave exists
-    character_name = session.get('character_name', session['username'])
-    game_session = GameSession(user_id, name=character_name)
-    active_sessions[user_id] = game_session
-    session.pop('character_name', None)
-    emit('init_complete')
+        return redirect(url_for('newgame'))
+
 
 @socketio.on('init', namespace='/play')
 def handle_init(data):
@@ -316,6 +348,8 @@ def handle_disconnect():
             game_session = active_sessions[user_id]
             try:
                 save_game_session(game_session, is_autosave=True)
+                session.pop('load_game_id', None)
+                session.pop('character_name', None)
             except Exception as e:
                 print(f"Autosave failed: {e}")
             finally:
@@ -351,7 +385,7 @@ def handle_autosave():
                 emit('autosave_complete', {'success': False, 'error': str(e)})
 
 def save_game_session(game_session, is_autosave=True):
-    """Helper function to save game session to database"""
+    """Helper function to save game session to database"""  # TODO: Fix only one save existing at a time
     db = get_db()
     cursor = db.cursor()
     
@@ -362,9 +396,9 @@ def save_game_session(game_session, is_autosave=True):
     cursor.execute("""
         SELECT saved_game_id 
         FROM Saved_game 
-        WHERE user_id = ? 
+        WHERE user_id = ? AND saved_game_id = ?
         ORDER BY date_saved DESC
-        LIMIT 1""", (game_session.user_id,))
+        LIMIT 1""", (game_session.user_id, game_session.game_id))
     existing_save = cursor.fetchone()
 
     if existing_save:
@@ -388,6 +422,8 @@ def save_game_session(game_session, is_autosave=True):
               game_session.score, game_data))
     
     db.commit()
+    session.pop('load_game_id', None)
+    session.pop('character_name', None)
 
 @socketio.on('input', namespace='/play')
 def handle_input(data):

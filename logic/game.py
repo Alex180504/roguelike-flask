@@ -9,8 +9,9 @@ from logic.entities import Entity, set_game_map, Player
 from logic.dungeon_decorator import DungeonDecorator
 
 class GameSession:
-    def __init__(self, user_id: int, name: str = "Player", width: int = 300, height: int = 300):
+    def __init__(self, user_id: int, game_id: int, name: str = "Player", width: int = 300, height: int = 300):
         self.user_id = user_id
+        self.game_id = game_id
         self.player_name = name
         self.dungeon_level = 1  # Initialize before dungeon generation
         
@@ -797,9 +798,9 @@ class GameSession:
     #---------------------------------------------------------
 
     def to_json(self) -> dict:
-        """Convert game session to JSON-serializable dict"""
         return {
             'user_id': self.user_id,
+            'game_id': self.game_id,  # Include game_id in serialization
             'player_name': self.player_name,
             'dungeon_level': self.dungeon_level,
             'player_position': self.player_position,
@@ -828,11 +829,12 @@ class GameSession:
             'entities': [entity.to_json() for entity in self.entities]
         }
 
-    @classmethod
+    @classmethod 
     def from_json(cls, data: dict) -> 'GameSession':
         """Create game session from JSON data"""
         session = cls(
             user_id=data['user_id'],
+            game_id=data.get('game_id', 0),  # Add game_id with default
             name=data['player_name']
         )
         
