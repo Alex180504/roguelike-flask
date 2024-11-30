@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Player Log{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/playerlog.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/playerlog.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Player Log</h1>
+
+    {% if games %}
+    <div class="game-log-wrapper">
+        <table class="game-log">
+            <thead>
+                <tr>
+                    <th><a href="?sort=character_name&order={% if current_sort == 'character_name' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'character_name' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Character Name</a></th>
+                    <th><a href="?sort=score&order={% if current_sort == 'score' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'score' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Score</a></th>
+                    <th><a href="?sort=levels_cleared&order={% if current_sort == 'levels_cleared' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'levels_cleared' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Levels</a></th>
+                    <th><a href="?sort=enemies_killed&order={% if current_sort == 'enemies_killed' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'enemies_killed' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Enemies</a></th>
+                    <th><a href="?sort=treasures_found&order={% if current_sort == 'treasures_found' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'treasures_found' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Treasures</a></th>
+                    <th><a href="?sort=duration&order={% if current_sort == 'duration' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'duration' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Duration</a></th>
+                    <th><a href="?sort=date_finished&order={% if current_sort == 'date_finished' and current_order == 'ASC' %}desc{% else %}asc{% endif %}" class="{% if current_sort == 'date_finished' %}active {% if current_order == 'DESC' %}desc{% endif %}{% endif %}">Date</a></th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for game in games %}
+                <tr data-game-id="{{ game.game_id }}">
+                    <td>{{ game.character_name }}</td>
+                    <td>{{ game.score }}</td>
+                    <td>{{ game.levels_cleared }}</td>
+                    <td>{{ game.enemies_killed }}</td>
+                    <td>{{ game.treasures_found }}</td>
+                    <td>{{ game.duration }}</td>
+                    <td>{{ game.date_finished }}</td>
+                    <td>
+                        <button class="delete-btn">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="no-games">No game records found</p>
+    {% endif %}
+</div>
+{% endblock %}

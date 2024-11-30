@@ -209,9 +209,77 @@ def savedgames():
     
     return render_template("savedgames.html", saved_games=saved_games)
 
-@app.route("/playerlog/")
+@app.route("/playerlog/", methods=["GET", "DELETE"])
 def playerlog():
-    return "Player log"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    db = get_db()
+    cursor = db.cursor()
+    
+    # Define allowed sort columns and validate input
+    allowed_columns = {
+        'character_name': 'character_name',
+        'score': 'score',
+        'levels_cleared': 'levels_cleared', 
+        'enemies_killed': 'enemies_killed',
+        'treasures_found': 'treasures_found',
+        'duration': 'duration',
+        'date_finished': 'date_finished'
+    }
+    
+    # Get and validate sort parameters
+    sort_by = request.args.get('sort', 'date_finished')
+    if sort_by not in allowed_columns:
+        sort_by = 'date_finished'  # Default if invalid
+        
+    order = request.args.get('order', 'desc').upper()
+    if order not in ['ASC', 'DESC']:
+        order = 'DESC'  # Default if invalid
+    
+    # Handle record deletion
+    if request.method == "DELETE":
+        game_id = request.get_json().get('game_id')
+        if game_id:
+            cursor.execute("""
+                DELETE FROM Game 
+                WHERE game_id = ? AND user_id = ?
+            """, (game_id, session['user_id']))
+            db.commit()
+            return jsonify({'success': True})
+    
+    # Fetch game records with safe sorting using parameters
+    cursor.execute("""
+        SELECT game_id, character_name, CAST(duration AS INTEGER) as duration, score, 
+               levels_cleared, enemies_killed, treasures_found,
+               datetime(date_finished) as date_finished
+        FROM Game 
+        WHERE user_id = ? 
+        ORDER BY {} {}
+    """.format(allowed_columns[sort_by], order), (session['user_id'],))
+    
+    games = cursor.fetchall()
+    
+    # Convert to list of dicts with proper duration formatting
+    games = [{
+        'game_id': g[0],
+        'character_name': g[1],
+        'duration': '{:02d}:{:02d}:{:02d}'.format(
+            int(g[2]) // 3600,           # hours
+            (int(g[2]) % 3600) // 60,    # minutes
+            int(g[2]) % 60               # seconds
+        ),
+        'score': g[3],
+        'levels_cleared': g[4], 
+        'enemies_killed': g[5],
+        'treasures_found': g[6],
+        'date_finished': g[7].replace('T', ' ')
+    } for g in games]
+
+    return render_template("playerlog.html", 
+                         games=games,
+                         current_sort=sort_by,
+                         current_order=order)
 
 @app.route("/leaderboard/")
 def leaderboard():

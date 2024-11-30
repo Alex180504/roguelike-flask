@@ -1,0 +1,145 @@
+/* Prevent page scroll */
+html, body {
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    padding-top: 0px;
+    height: 100vh;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+h1 {
+    position: sticky;
+    background-color: black;
+    padding: 15px 0;
+    padding-top: 0px;
+    margin: 0;
+    width: 100%;
+    text-align: center;
+    z-index: 10;
+}
+
+.game-log {
+    width: 100%;
+    max-width: 1200px;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.game-log-wrapper {
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 1200px;
+    scrollbar-width: thin;
+    scrollbar-color: #00ff00 #222;
+}
+
+.game-log-wrapper::-webkit-scrollbar {
+    width: 12px;
+}
+
+.game-log-wrapper::-webkit-scrollbar-track {
+    background: #222;
+    border: 1px solid #444;
+}
+
+.game-log-wrapper::-webkit-scrollbar-thumb {
+    background-color: #00ff00;
+    border: 2px solid #222;
+    box-shadow: 0 0 5px #00ff00;
+}
+
+.game-log-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: #00cc00;
+}
+
+.game-log thead {
+    position: sticky;
+    top: 0;
+    background-color: black;
+    z-index: 5;
+    border-bottom: 2px solid #00ff00;
+}
+
+.game-log th {
+    background-color: black;
+    padding: 12px;
+    text-align: left;
+    border-bottom: 2px solid #444;
+    white-space: nowrap;
+}
+
+.game-log th a {
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.game-log th a:hover {
+    color: #00ff00;
+    text-shadow: 0 0 5px #00ff00;
+}
+
+.game-log th a::after {
+    content: '▲▼';  /* ASCII up/down arrows */
+    opacity: 0.3;
+    margin-left: 5px;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.game-log th a.active::after {
+    content: '▲';
+    opacity: 1;
+    color: #00ff00;
+}
+
+.game-log th a.active.desc::after {
+    content: '▼';
+}
+
+.game-log th a.active {
+    color: #00ff00;
+    text-shadow: 0 0 5px #00ff00;
+}
+
+.game-log td {
+    padding: 10px;
+    border-bottom: 1px solid #444;
+}
+
+.game-log tr:hover {
+    background-color: #222;
+}
+
+.delete-btn {
+    background-color: transparent;
+    color: #ff0000;
+    border: 2px solid #ff0000;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.delete-btn:hover {
+    background-color: #ff0000;
+    color: #000;
+}
+
+.no-games {
+    color: #666;
+    text-align: center;
+    margin-top: 40px;
+}
