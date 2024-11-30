@@ -283,7 +283,74 @@ def playerlog():
 
 @app.route("/leaderboard/")
 def leaderboard():
-    return "Leaderboard"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    db = get_db()
+    cursor = db.cursor()
+    
+    # Get current day and month start
+    cursor.execute("SELECT date('now', 'start of day')")
+    day_start = cursor.fetchone()[0]
+    
+    cursor.execute("SELECT date('now', 'start of month')")
+    month_start = cursor.fetchone()[0]
+    
+    # Get top 100 scores for each timeframe
+    leaderboards = {}
+    
+    # Daily leaderboard
+    cursor.execute("""
+        SELECT g.game_id, u.username, g.character_name, g.score, 
+               g.levels_cleared, g.enemies_killed, g.treasures_found,
+               datetime(g.date_finished) as date_finished
+        FROM Game g
+        JOIN User u ON g.user_id = u.user_id
+        WHERE date(g.date_finished) >= ?
+        ORDER BY g.score DESC
+        LIMIT 100
+    """, (day_start,))
+    leaderboards['daily'] = cursor.fetchall()
+    
+    # Monthly leaderboard
+    cursor.execute("""
+        SELECT g.game_id, u.username, g.character_name, g.score, 
+               g.levels_cleared, g.enemies_killed, g.treasures_found,
+               datetime(g.date_finished) as date_finished
+        FROM Game g
+        JOIN User u ON g.user_id = u.user_id
+        WHERE date(g.date_finished) >= ?
+        ORDER BY g.score DESC
+        LIMIT 100
+    """, (month_start,))
+    leaderboards['monthly'] = cursor.fetchall()
+    
+    # All-time leaderboard
+    cursor.execute("""
+        SELECT g.game_id, u.username, g.character_name, g.score, 
+               g.levels_cleared, g.enemies_killed, g.treasures_found,
+               datetime(g.date_finished) as date_finished
+        FROM Game g
+        JOIN User u ON g.user_id = u.user_id
+        ORDER BY g.score DESC
+        LIMIT 100
+    """)
+    leaderboards['all_time'] = cursor.fetchall()
+    
+    # Convert results to list of dicts
+    for timeframe in leaderboards:
+        leaderboards[timeframe] = [{
+            'rank': idx + 1,
+            'username': g[1],
+            'character_name': g[2],
+            'score': g[3],
+            'levels_cleared': g[4],
+            'enemies_killed': g[5],
+            'treasures_found': g[6],
+            'date_finished': g[7].replace('T', ' ')
+        } for idx, g in enumerate(leaderboards[timeframe])]
+    
+    return render_template("leaderboard.html", leaderboards=leaderboards)
 
 @app.route("/account/")
 def account():

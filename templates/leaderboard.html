@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/leaderboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/leaderboard.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Leaderboard</h1>
+
+    <div class="leaderboard-tabs">
+        <button class="tab-button active" data-tab="daily">Daily</button>
+        <button class="tab-button" data-tab="monthly">Monthly</button>
+        <button class="tab-button" data-tab="all_time">All Time</button>
+    </div>
+
+    <div class="leaderboard-wrapper">
+        {% for timeframe in ['daily', 'monthly', 'all_time'] %}
+        <div class="leaderboard-table {% if timeframe == 'daily' %}active{% endif %}" id="{{ timeframe }}-leaderboard">
+            {% if leaderboards[timeframe] %}
+            <table class="leaderboard">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Character</th>
+                        <th>Score</th>
+                        <th>Levels</th>
+                        <th>Enemies</th>
+                        <th>Treasures</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for game in leaderboards[timeframe] %}
+                    <tr>
+                        <td>{{ game.rank }}</td>
+                        <td>{{ game.username }}</td>
+                        <td>{{ game.character_name }}</td>
+                        <td>{{ game.score }}</td>
+                        <td>{{ game.levels_cleared }}</td>
+                        <td>{{ game.enemies_killed }}</td>
+                        <td>{{ game.treasures_found }}</td>
+                        <td>{{ game.date_finished }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-records">No records for this period</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
