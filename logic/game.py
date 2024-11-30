@@ -613,6 +613,7 @@ class GameSession:
             
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
+            return "player_died"  # Add return value for death
 
     def get_weapon_damage(self) -> int:
         """Calculate total weapon damage from equipped weapon"""

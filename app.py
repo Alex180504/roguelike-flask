@@ -4,6 +4,7 @@ import sqlite3
 import bcrypt
 import re
 from datetime import timedelta
+from time import time
 from logic.game import GameSession
 import json
 
@@ -385,7 +386,7 @@ def handle_autosave():
                 emit('autosave_complete', {'success': False, 'error': str(e)})
 
 def save_game_session(game_session, is_autosave=True):
-    """Helper function to save game session to database"""  # TODO: Fix only one save existing at a time
+    """Helper function to save game session to database"""  # TODO: Fix weird autosave behaviour
     db = get_db()
     cursor = db.cursor()
     
@@ -456,11 +457,79 @@ def handle_input(data):
     #             emit('loading_state', {'loading': False})
     #             return
 
-    # Process other input and get game state
+    # Process input and get game state
     state = game_session.handle_key(key)
+    
+    # Check for player death after processing turn
+    if state.get("player_hp", 1) <= 0:
+        handle_player_death(game_session)
+        return
+        
     state["game_display"] = game_session.get_visible_map(width, height)
     emit('update', state)
 
+def conclude_game(game_session, reason="finished"):
+    """Handle game conclusion - save final stats and clean up"""
+    db = get_db()
+    cursor = db.cursor()
+
+    # Record final game stats
+    cursor.execute("""
+        INSERT INTO Game 
+        (user_id, character_name, duration, score, levels_cleared, 
+         enemies_killed, treasures_found, date_finished)
+        VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    """, (
+        game_session.user_id,
+        game_session.player_name,
+        int(time() - game_session.start_time),
+        game_session.score,
+        game_session.levels_cleared,
+        game_session.enemies_killed,
+        game_session.items_found
+    ))
+
+    # Delete the save game
+    cursor.execute("""
+        DELETE FROM Saved_game
+        WHERE user_id = ? AND saved_game_id = ?
+    """, (game_session.user_id, game_session.game_id))
+
+    db.commit()
+
+    # Remove from active sessions
+    if game_session.user_id in active_sessions:
+        del active_sessions[game_session.user_id]
+
+    return {
+        "conclusion": reason,
+        "stats": {
+            "score": game_session.score,
+            "levels": game_session.levels_cleared,
+            "enemies": game_session.enemies_killed,
+            "items": game_session.items_found,
+            "time": int(time() - game_session.start_time)
+        }
+    }
+
+@app.route("/finish", methods=["POST"])
+def finish_game():
+    """Handle manual game finish"""
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not logged in'}), 401
+        
+    user_id = session['user_id']
+    if user_id not in active_sessions:
+        return jsonify({'error': 'No active game'}), 400
+
+    game_session = active_sessions[user_id]
+    result = conclude_game(game_session, "finished")
+    return jsonify(result)
+
+def handle_player_death(game_session):
+    """Handle player death"""
+    result = conclude_game(game_session, "died")
+    emit('game_over', result)
 
 if __name__ == "__main__":
     #init_db()   # TESTING ONLY

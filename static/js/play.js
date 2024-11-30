@@ -212,6 +212,38 @@ document.addEventListener('DOMContentLoaded', (event) => {
         }
     });
 
+    // Handle finish game button
+    document.getElementById('button-finish').addEventListener('click', async () => {
+        if (confirm('Are you sure you want to finish this game? This cannot be undone.')) {
+            setLoading(true);
+            
+            try {
+                const response = await fetch('/finish', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                
+                const data = await response.json();
+                
+                // Show conclusion popup
+                alert(
+                    `Game Over!\n\n` +
+                    `Final Score: ${data.stats.score}\n` +
+                    `Levels Cleared: ${data.stats.levels}\n` +
+                    `Enemies Defeated: ${data.stats.enemies}\n` +
+                    `Items Found: ${data.stats.items}\n` +
+                    `Time Played: ${Math.floor(data.stats.time / 60)}m ${data.stats.time % 60}s`
+                );
+                
+                // Redirect to home
+                window.location.href = '/';
+            } catch (error) {
+                alert('Error finishing game');
+                setLoading(false);
+            }
+        }
+    });
+
     // Handle window close/navigation
     window.addEventListener('beforeunload', async (event) => {
         if (socket.connected) {
@@ -244,5 +276,18 @@ document.addEventListener('DOMContentLoaded', (event) => {
     socket.on('disconnect', () => {
         console.log('Disconnected from server');
         setLoading(true);
+    });
+
+    // Add game over handler
+    socket.on('game_over', (data) => {
+        alert(
+            `Game Over - You Died!\n\n` +
+            `Final Score: ${data.stats.score}\n` +
+            `Levels Cleared: ${data.stats.levels}\n` +
+            `Enemies Defeated: ${data.stats.enemies}\n` +
+            `Items Found: ${data.stats.items}\n` +
+            `Time Played: ${Math.floor(data.stats.time / 60)}m ${data.stats.time % 60}s`
+        );
+        window.location.href = '/';
     });
 });
