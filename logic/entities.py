@@ -310,12 +310,14 @@ class Entity:
         
         # Move along path if valid
         if self.current_path and len(self.current_path) > 1:
-            next_pos = list(self.current_path[1])
-            if self.can_move_to(next_pos):
+            next_pos = self.current_path[1]
+            # Convert from (x,y) path coords to [y,x] position
+            move_pos = [next_pos[1], next_pos[0]]  
+            
+            if self.can_move_to(move_pos):
+                dx = next_pos[0] - self.current_path[0][0]
+                dy = next_pos[1] - self.current_path[0][1]
                 # Use y,x order consistently for direction calculation
-                dy = next_pos[0] - self.position[0]  # y difference
-                dx = next_pos[1] - self.position[1]  # x difference
-                
                 direction = None
                 if dx > 0: direction = 'right'
                 elif dx < 0: direction = 'left' 
@@ -344,27 +346,28 @@ class Entity:
         self.nav_graph.clear()
         walkable = [FLOOR, CORRIDOR, DOOR, CAVE]
         
-        # First pass - identify walkable tiles using dungeon grid
+        # First pass - identify walkable tiles
         walkable_tiles = set()
-        for y in range(dungeon.height):
-            for x in range(dungeon.width):
+        for x in range(dungeon.width):  # Changed order to match dungeon grid
+            for y in range(dungeon.height):
                 if dungeon.grid[x][y] in walkable:
-                    walkable_tiles.add((y, x))
+                    walkable_tiles.add((x, y))  # Keep consistent x,y order
                     
         # Build graph with adjacent walkable tiles
         for pos in walkable_tiles:
-            y, x = pos
+            x, y = pos
             self.nav_graph[pos] = []
             # Check all 4 directions
-            for dy, dx in [(-1,0), (1,0), (0,-1), (0,1)]:
-                ny, nx = y + dy, x + dx
-                if (ny, nx) in walkable_tiles:
-                    self.nav_graph[pos].append((ny, nx))
+            for dx, dy in [(-1,0), (1,0), (0,-1), (0,1)]:
+                nx, ny = x + dx, y + dy
+                if (nx, ny) in walkable_tiles:
+                    self.nav_graph[pos].append((nx, ny))
 
     def find_path(self, target_pos: List[int]) -> Optional[List[Tuple[int, int]]]:
         """A* pathfinding with Manhattan distance heuristic"""
-        start = tuple(self.position)
-        end = tuple(target_pos)
+        # Convert from [y,x] position to (x,y) for pathfinding
+        start = (self.position[1], self.position[0])  
+        end = (target_pos[1], target_pos[0])
         
         # Check cache first
         cache_key = (start, end)
