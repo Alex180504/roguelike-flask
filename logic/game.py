@@ -123,6 +123,8 @@ class GameSession:
                 self.debug_spawn_stairs()
             case 'j':  
                 self.debug_grant_xp()
+            case 'L':
+                self.debug_spawn_entity()
             #---------------
 
 
@@ -795,6 +797,55 @@ class GameSession:
             # Check for level ups
             while self.check_level_up():
                 pass
+
+    def debug_spawn_entity(self) -> bool:
+        """Debug: Spawn random entity near player"""
+        # Get random entity type
+        entity_types = ["goblin", "guard", "knight"]
+        entity_type = choice(entity_types)
+        
+        # Find valid position near player
+        for dy in [-1, 0, 1]:
+            for dx in [-1, 0, 1]:
+                y = self.player_position[0] + dy
+                x = self.player_position[1] + dx
+                
+                # Skip player's own position
+                if dx == 0 and dy == 0:
+                    continue
+                    
+                # Check bounds
+                if not (0 <= y < len(self.game_map) and 
+                    0 <= x < len(self.game_map[0])):
+                    continue
+                    
+                # Check if position is walkable
+                if not self.game_map[y][x].get('is_walkable', False):
+                    continue
+                    
+                # Create and add entity
+                entity = Entity(
+                    id=entity_type,
+                    char="?",  # Will be overridden by JSON
+                    color="white",  # Will be overridden by JSON 
+                    position=[y, x],
+                    modules=["combat", "inventory"]
+                )
+                
+                self.entities.append(entity)
+                
+                # Update walkability
+                self.game_map[y][x]['is_walkable'] = False
+                
+                self.event_log.append([
+                    {"text": "DEBUG: ", "color": "#ff00ff"},
+                    {"text": "Spawned ", "color": "#ffffff"},
+                    {"text": entity_type, "color": "#00ff00"},
+                    {"text": f" at ({x}, {y})", "color": "#ffffff"}
+                ])
+                return True
+                
+        return False
 
     #---------------------------------------------------------
 

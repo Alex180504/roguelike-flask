@@ -278,7 +278,7 @@ def handle_connect():
         game_session = GameSession(user_id, game_id=game_id, name=character_name)
         active_sessions[user_id] = game_session
         emit('init_complete')
-        return  # Add return here to prevent autosave loading
+        return
 
     # Load latest autosave
     print("Loading latest autosave")
@@ -298,6 +298,7 @@ def handle_connect():
             return
         except Exception as e:
             print(f"Error loading autosave: {e}")
+            flash("Error loading autosave", "error")
         return redirect(url_for('newgame'))
 
 
@@ -459,13 +460,14 @@ def handle_input(data):
 
     # Process input and get game state
     state = game_session.handle_key(key)
+
+    state["game_display"] = game_session.get_visible_map(width, height)
     
     # Check for player death after processing turn
     if state.get("player_hp", 1) <= 0:
         handle_player_death(game_session)
         return
-        
-    state["game_display"] = game_session.get_visible_map(width, height)
+    
     emit('update', state)
 
 def conclude_game(game_session, reason="finished"):

@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             // DEBUG ONLY
             case 'h': action = 'h'; break;
             case 'j': action = 'j'; break;
+            case 'l': action = 'l'; break;
             // ----------------
             default: return;
         }
