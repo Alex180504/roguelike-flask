@@ -123,7 +123,7 @@ class GameSession:
                 self.debug_spawn_stairs()
             case 'j':  
                 self.debug_grant_xp()
-            case 'L':
+            case 'l':
                 self.debug_spawn_entity()
             #---------------
 
@@ -462,63 +462,36 @@ class GameSession:
         self.items_found += 1
 
     def update_entities(self, old_position):
-        """Update all entities and resolve combat"""
-        print("Updating entities...")
-        
-        # Create walkability grid first
         walkable_grid = [[1 if tile.get('is_walkable', False) else 0 
                           for tile in row] 
                           for row in self.game_map]
         
-        # Block positions of entities and player
+        # Block positions
         walkable_grid[old_position[0]][old_position[1]] = 0
         for e in self.entities:
             walkable_grid[e.position[0]][e.position[1]] = 0
         
-        # Process each entity
         for entity in self.entities:
-            print(f"\nProcessing entity {entity.id} at {entity.position}")
-            
             if not entity.combat:
                 continue
 
-            # Check if within aggro range first
-            if not entity.combat.is_target_in_range(entity.position, self.player_position):
-                print(f"Enemy not in aggro range ({entity.combat.aggro_range} tiles)")
-                continue
-                
-            # Handle combat
-            if entity.combat.in_combat:
-                if entity.combat.can_attack(entity.position, self.player_position):
-                    print("In combat range, attacking")
-                    self.resolve_combat(entity)
-                else:
-                    print("Lost combat target")
-                    entity.combat.in_combat = False
-                    entity.combat.combat_target = None
-                    
-            # Try to enter combat
-            elif entity.combat.can_attack(entity.position, self.player_position):
-                print("Entering combat")
+            # Handle combat first
+            if entity.combat.can_attack(entity.position, self.player_position):
                 entity.combat.in_combat = True
                 entity.combat.combat_target = tuple(self.player_position)
                 self.resolve_combat(entity)
-                
-            # Update movement using pathfinding
-            else:
-                print("Pathfinding to player")
-                # Ensure nav graph is rebuilt with current walkability
-                entity.construct_nav_graph(self.generator)
-                # Update movement
-                old_pos = entity.position.copy()
-                entity.update(self.player_position, self.generator)
-                
-                # Update walkability if entity moved
-                if old_pos != entity.position:
-                    walkable_grid[old_pos[0]][old_pos[1]] = 1
-                    walkable_grid[entity.position[0]][entity.position[1]] = 0
-                    self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True
-                    self.game_map[entity.position[0]][entity.position[1]]['is_walkable'] = False
+                continue
+
+            # Always try to move if not in attack range
+            old_pos = entity.position.copy()
+            entity.update(self.player_position, self.generator)
+            
+            # Update walkability if moved
+            if old_pos != entity.position:
+                walkable_grid[old_pos[0]][old_pos[1]] = 1
+                walkable_grid[entity.position[0]][entity.position[1]] = 0
+                self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True 
+                self.game_map[entity.position[0]][entity.position[1]]['is_walkable'] = False
 
     def resolve_combat(self, entity: Entity):
         """Handle combat between player and entity"""

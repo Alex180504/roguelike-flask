@@ -273,23 +273,19 @@ class Entity:
         return entity
 
     def update(self, player_pos: List[int], dungeon: 'dungeonGenerator') -> None:
-        """Update entity state and position"""
         if not self.combat:
             return
             
-        # Check if already in combat
+        # Check combat state
         if self.combat.in_combat:
+            # Allow movement if not in attack range
             if not self.combat.can_attack(self.position, player_pos):
                 self.combat.in_combat = False
                 self.combat.combat_target = None
-            return
-            
-        # Try to enter combat if not in it
-        if self.combat.can_attack(self.position, player_pos):
-            self.combat.in_combat = True
-            self.combat.combat_target = tuple(player_pos)
-            return
-        
+                # Continue with movement logic instead of returning
+            else:
+                return # Only return if can attack
+
         # Only path to player if within aggro range 
         if not self.combat.is_target_in_range(self.position, player_pos):
             self.current_path = None
