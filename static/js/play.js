@@ -71,6 +71,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'h': action = 'h'; break;
             case 'j': action = 'j'; break;
             case 'l': action = 'l'; break;
+            case 't': action = 't'; break;
             // ----------------
             default: return;
         }

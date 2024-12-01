@@ -131,6 +131,8 @@ class GameSession:
                 self.debug_grant_xp()
             case 'l':
                 self.debug_spawn_entity()
+            case 't':
+                self.debug_spawn_chest()
             #---------------
 
 
@@ -312,7 +314,7 @@ class GameSession:
                         # Tile was previously discovered but not currently visible
                         # Gray it out safely
                         if 'color' in tile:
-                            tile['color'] = darken_color(tile['color'])
+                            tile['color'] = fade_color(tile['color'])
                         else:
                             tile['color'] = 'gray'  # Default color if none exists
                         row.append(tile)
@@ -848,6 +850,53 @@ class GameSession:
                 return True
                 
         return False
+    
+    def debug_spawn_chest(self) -> bool:
+        """Debug: Spawn chest near player"""
+        # Find valid position near player
+        for dy in [-1, 0, 1]:
+            for dx in [-1, 0, 1]:
+                y = self.player_position[0] + dy
+                x = self.player_position[1] + dx
+                
+                # Skip player's own position
+                if dx == 0 and dy == 0:
+                    continue
+                    
+                # Check bounds
+                if not (0 <= y < len(self.game_map) and 
+                    0 <= x < len(self.game_map[0])):
+                    continue
+                    
+                # Check if position is walkable
+                if not self.game_map[y][x].get('is_walkable', False):
+                    continue
+
+                # Create chest tile
+                chest = tiles.get("chest")
+                self.game_map[y][x] = {
+                    "char": chest.char,
+                    "color": chest.colour,
+                    "is_walkable": False,
+                    "modules": chest.modules,
+                    "breakable": {
+                        "hits_to_break": chest.breakable.hits_to_break,
+                        "current_hits": 0
+                    },
+                    "container": {
+                        "capacity": chest.container.capacity,
+                        "loot": chest.container.loot,
+                        "score": chest.container.score
+                    }
+                }
+
+                self.event_log.append([
+                    {"text": "DEBUG: ", "color": "#ff00ff"},
+                    {"text": "Spawned chest at ", "color": "#ffffff"},
+                    {"text": f"({x}, {y})", "color": "#00ff00"}
+                ])
+                return True
+        return False
 
     #---------------------------------------------------------
 
@@ -1147,13 +1196,11 @@ def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: di
 
     return generator, game_map, entities, player_pos, total_xp
 
-def darken_color(color: str) -> str:
-    """Convert color to darker version for fog of war"""
+# Helper function to fade tile color to gray for LOS
+def fade_color(color: str) -> str:
     if color.startswith('#'):
-        # Convert hex color to darker version
         r = int(color[1:3], 16) // 2
         g = int(color[3:5], 16) // 2
         b = int(color[5:7], 16) // 2
         return f"#{r:02x}{g:02x}{b:02x}"
-    # Handle named colors
     return "gray"
