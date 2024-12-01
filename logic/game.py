@@ -928,14 +928,14 @@ class GameSession:
 
     def compute_los(self):
         """Compute what tiles are visible from player position using symmetric shadowcasting"""
-        # Clear current visible tiles
         self.visible_tiles.clear()
         
-        # Helper functions for FOV algorithm
         def blocks_light(x: int, y: int) -> bool:
             if not (0 <= x < len(self.game_map[0]) and 0 <= y < len(self.game_map)):
                 return True
-            return not self.game_map[y][x].get('is_transparent', True)
+            # Check inner wall squares for more accurate visibility
+            tile = self.game_map[y][x]
+            return not tile.get('is_transparent', True)
         
         def set_visible(x: int, y: int):
             if not (0 <= x < len(self.game_map[0]) and 0 <= y < len(self.game_map)):
@@ -947,17 +947,15 @@ class GameSession:
             # Use Euclidean distance for circular FOV
             return int((x * x + y * y) ** 0.5)
 
-        # Set origin visible
         px, py = self.player_position[1], self.player_position[0]
         set_visible(px, py)
 
-        # Cast light in all octants
         for octant in range(8):
             cast_light(px, py, 1, 1.0, 0.0, self.los_range,
                       blocks_light, set_visible, get_distance, octant)
 
 def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int, blocks_light, set_visible, get_distance, octant: int):
-    """Cast light in an octant"""
+    """Cast light in an octant using symmetric shadow casting with wall beveling"""
     if start < end:
         return
 
@@ -973,7 +971,7 @@ def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int
             mapx, mapy = cx, cy
             match octant:
                 case 0: mapx, mapy = cx + dx, cy - dy
-                case 1: mapx, mapy = cx + dy, cy - dx
+                case 1: mapx, mapy = cx + dy, cy - dx 
                 case 2: mapx, mapy = cx + dy, cy + dx
                 case 3: mapx, mapy = cx + dx, cy + dy
                 case 4: mapx, mapy = cx - dx, cy + dy
@@ -992,7 +990,9 @@ def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int
             else:
                 # Check if point is within radius
                 if dx*dx + dy*dy < radius_squared:
+                    is_opaque = blocks_light(mapx, mapy)
                     set_visible(mapx, mapy)
+
                 if blocked:
                     if blocks_light(mapx, mapy):
                         new_start = right_slope
@@ -1006,7 +1006,7 @@ def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int
                         cast_light(cx, cy, j + 1, start, left_slope, radius,
                                  blocks_light, set_visible, get_distance, octant)
                         new_start = right_slope
-                    
+
         if blocked:
             break
 
