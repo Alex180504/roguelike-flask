@@ -7,6 +7,7 @@ from random import randint, choice
 import json
 from logic.entities import Entity, set_game_map, Player
 from logic.dungeon_decorator import DungeonDecorator
+from logic.fov import *
 
 class GameSession:
     def __init__(self, user_id: int, game_id: int, name: str = "Player", width: int = 300, height: int = 300):
@@ -69,6 +70,11 @@ class GameSession:
         self.levels_cleared = 0
         self.enemies_killed = 0
         self.items_found = 0
+
+        # Add visibility tracking
+        self.visible_tiles = set() # Currently visible tiles
+        self.discovered_tiles = set() # Previously seen tiles
+        self.los_range = 20 # Vision range in tiles
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
@@ -218,9 +224,9 @@ class GameSession:
         for entity in self.entities:
             if entity.position == new_position and entity.combat:
                 # Start combat with this entity
-                entity.combat.in_combat = True
-                entity.combat.combat_target = tuple(new_position)
-                self.resolve_combat(entity)
+                #entity.combat.in_combat = True
+                #entity.combat.combat_target = tuple(new_position)
+                #self.resolve_combat(entity)
                 return False
 
         # Handle breakable tiles
@@ -281,36 +287,55 @@ class GameSession:
             self.stamina = min(self.max_stamina, self.stamina + 1)
 
     def get_visible_map(self, width: int, height: int) -> List[List[Dict]]:
-        half_width = width // 2
+        """Modify visible map to handle fog of war"""
+        # Update FOV first
+        self.compute_los()
+        
+        half_width = width // 2  
         half_height = height // 2
         visible_map = []
-        for y in range(self.player_position[0] - half_height, 
-                        self.player_position[0] + half_height + 1):
+
+        for y in range(self.player_position[0] - half_height,
+                      self.player_position[0] + half_height + 1):
             row = []
             for x in range(self.player_position[1] - half_width,
-                            self.player_position[1] + half_width + 1):
+                          self.player_position[1] + half_width + 1):
+                
                 if 0 <= y < len(self.game_map) and 0 <= x < len(self.game_map[0]):
-                    row.append(self.game_map[y][x])
+                    tile = self.game_map[y][x].copy()
+                
+                    # Handle visibility
+                    if (x,y) in self.visible_tiles:
+                        # Tile is currently visible
+                        row.append(tile)
+                    elif (x,y) in self.discovered_tiles:
+                        # Tile was previously discovered but not currently visible
+                        # Gray it out safely
+                        if 'color' in tile:
+                            tile['color'] = darken_color(tile['color'])
+                        else:
+                            tile['color'] = 'gray'  # Default color if none exists
+                        row.append(tile)
+                    else:
+                        # Completely unexplored - show as black
+                        row.append({"char": " ", "color": "black", "is_walkable": False})
                 else:
-                    row.append({"char": " ", "color": "black"})
+                    row.append({"char": " ", "color": "black", "is_walkable": False})
+                
             visible_map.append(row)
-        
-        # Add entities to visible area
+
+        # Only show entities in visible tiles
         for entity in self.entities:
             y, x = entity.position[0], entity.position[1]
-            if (self.player_position[0] - half_height <= y <= self.player_position[0] + half_height and
-                self.player_position[1] - half_width <= x <= self.player_position[1] + half_width):
-                
-                # Convert to local coordinates
-                local_y = y - (self.player_position[0] - half_height)
-                local_x = x - (self.player_position[1] - half_width)
-                
-                display_info = entity.get_display_info()
-                visible_map[local_y][local_x] = {
-                    "char": display_info["char"],
-                    "color": display_info["color"]
-                }
-                
+            if ((self.player_position[0] - half_height <= y <= self.player_position[0] + half_height) and
+                (self.player_position[1] - half_width <= x <= self.player_position[1] + half_width)):
+            
+                if (x,y) in self.visible_tiles:  # Only show if in LOS
+                    local_y = y - (self.player_position[0] - half_height) 
+                    local_x = x - (self.player_position[1] - half_width)
+                    display_info = entity.get_display_info()
+                    visible_map[local_y][local_x] = display_info
+
         return visible_map
 
     def use_item(self, slot: int):
@@ -475,7 +500,11 @@ class GameSession:
             if not entity.combat:
                 continue
 
-            # Handle combat first
+            # Only update if entity is visible
+            if tuple(entity.position[::-1]) not in self.visible_tiles:
+                continue
+
+            # Handle combat first  
             if entity.combat.can_attack(entity.position, self.player_position):
                 entity.combat.in_combat = True
                 entity.combat.combat_target = tuple(self.player_position)
@@ -897,6 +926,90 @@ class GameSession:
         
         return session
 
+    def compute_los(self):
+        """Compute what tiles are visible from player position using symmetric shadowcasting"""
+        # Clear current visible tiles
+        self.visible_tiles.clear()
+        
+        # Helper functions for FOV algorithm
+        def blocks_light(x: int, y: int) -> bool:
+            if not (0 <= x < len(self.game_map[0]) and 0 <= y < len(self.game_map)):
+                return True
+            return not self.game_map[y][x].get('is_transparent', True)
+        
+        def set_visible(x: int, y: int):
+            if not (0 <= x < len(self.game_map[0]) and 0 <= y < len(self.game_map)):
+                return
+            self.visible_tiles.add((x,y))
+            self.discovered_tiles.add((x,y))
+            
+        def get_distance(x: int, y: int) -> int:
+            # Use Euclidean distance for circular FOV
+            return int((x * x + y * y) ** 0.5)
+
+        # Set origin visible
+        px, py = self.player_position[1], self.player_position[0]
+        set_visible(px, py)
+
+        # Cast light in all octants
+        for octant in range(8):
+            cast_light(px, py, 1, 1.0, 0.0, self.los_range,
+                      blocks_light, set_visible, get_distance, octant)
+
+def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int, blocks_light, set_visible, get_distance, octant: int):
+    """Cast light in an octant"""
+    if start < end:
+        return
+
+    radius_squared = radius * radius
+    for j in range(row, radius + 1):
+        dx, dy = -j - 1, -j
+        blocked = False
+        
+        while dx <= 0:
+            dx += 1
+            
+            # Translate coordinates to map space
+            mapx, mapy = cx, cy
+            match octant:
+                case 0: mapx, mapy = cx + dx, cy - dy
+                case 1: mapx, mapy = cx + dy, cy - dx
+                case 2: mapx, mapy = cx + dy, cy + dx
+                case 3: mapx, mapy = cx + dx, cy + dy
+                case 4: mapx, mapy = cx - dx, cy + dy
+                case 5: mapx, mapy = cx - dy, cy + dx
+                case 6: mapx, mapy = cx - dy, cy - dx
+                case 7: mapx, mapy = cx - dx, cy - dy
+
+            # Calculate slopes
+            left_slope = (dx - 0.5) / (dy + 0.5)
+            right_slope = (dx + 0.5) / (dy - 0.5)
+            
+            if start < right_slope:
+                continue
+            elif end > left_slope:
+                break
+            else:
+                # Check if point is within radius
+                if dx*dx + dy*dy < radius_squared:
+                    set_visible(mapx, mapy)
+                if blocked:
+                    if blocks_light(mapx, mapy):
+                        new_start = right_slope
+                        continue
+                    else:
+                        blocked = False
+                        start = new_start
+                else:
+                    if blocks_light(mapx, mapy) and j < radius:
+                        blocked = True
+                        cast_light(cx, cy, j + 1, start, left_slope, radius,
+                                 blocks_light, set_visible, get_distance, octant)
+                        new_start = right_slope
+                    
+        if blocked:
+            break
+
 def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int], float]:
     """
     Generate a dungeon with rooms, corridors, loot containers and enemies.
@@ -1033,3 +1146,14 @@ def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: di
     player_pos = [first_room.y + 1, first_room.x + 1]
 
     return generator, game_map, entities, player_pos, total_xp
+
+def darken_color(color: str) -> str:
+    """Convert color to darker version for fog of war"""
+    if color.startswith('#'):
+        # Convert hex color to darker version
+        r = int(color[1:3], 16) // 2
+        g = int(color[3:5], 16) // 2
+        b = int(color[5:7], 16) // 2
+        return f"#{r:02x}{g:02x}{b:02x}"
+    # Handle named colors
+    return "gray"
