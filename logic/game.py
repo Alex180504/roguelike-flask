@@ -120,6 +120,7 @@ class GameSession:
                 if self.equipment_slots[slot_name]:
                     item = self.equipment_slots[slot_name]
                     self.equipment_slots[slot_name] = None
+                    self.inventory.append(item)
                     self.event_log.append([
                         {"text": f"Unequipped {item.name} from {slot_name} slot", "color": "#ffff00"}
                     ])
@@ -341,34 +342,60 @@ class GameSession:
         return visible_map
 
     def use_item(self, slot: int):
+        """Handle equipping/unequipping items"""
+        if slot >= len(self.inventory):
+            return
+            
         item = self.inventory[slot]
         
         if item.weapon and "weapon" in self.equipment_slots:
             # Handle weapon equip/unequip
             if self.equipment_slots["weapon"] == item:
+                # Unequip - add back to inventory
                 self.equipment_slots["weapon"] = None
                 self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
             else:
+                # Remove from inventory before equipping
+                self.inventory.pop(slot)
+                # Return previously equipped item to inventory if any
+                if self.equipment_slots["weapon"]:
+                    old_item = self.equipment_slots["weapon"]
+                    self.inventory.append(old_item)
+                    self.event_log.append([
+                        {"text": f"Unequipped {old_item.name}", "color": "#ffff00"}
+                    ])
+                # Equip new item
                 self.equipment_slots["weapon"] = item
                 self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
                 
         elif item.armor and "armor" in self.equipment_slots:
-            # Handle armor equip/unequip
+            # Handle armor equip/unequip 
             if self.equipment_slots["armor"] == item:
-                self.equipment_slots["armor"] = None 
+                # Unequip - add back to inventory
+                self.equipment_slots["armor"] = None
                 self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
             else:
+                # Remove from inventory before equipping
+                self.inventory.pop(slot)
+                # Return previously equipped item to inventory if any
+                if self.equipment_slots["armor"]:
+                    old_item = self.equipment_slots["armor"]
+                    self.inventory.append(old_item)
+                    self.event_log.append([
+                        {"text": f"Unequipped {old_item.name}", "color": "#ffff00"}
+                    ])
+                # Equip new item
                 self.equipment_slots["armor"] = item
                 self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
 
     def get_inventory_display(self) -> List[Dict]:
-        """Return formatted inventory display with colors"""
+        """Return formatted inventory display with colors and stack counts"""
         lines = []
         
         # Equipment header
         lines.append([{"text": "=== Equipment ===\n", "color": "#ffff00"}])
         
-        # Equipment slots with numbers
+        # Equipment slots with numbers (unchanged)
         slot_numbers = {'weapon': '1', 'armor': '2', 'amulet': '3'}
         for slot, item in self.equipment_slots.items():
             slot_text = [
@@ -380,23 +407,46 @@ class GameSession:
             else:
                 slot_text.append({"text": "empty", "color": "#666666"})
             lines.append(slot_text)
-        
+
         # Inventory header
         lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
-        
-        # Inventory items
+
+        # Group identical items
+        item_stacks = {}
         for i, item in enumerate(self.inventory):
-            prefix = ">" if i == self.selected_slot else " "
+            item_key = (item.id, item.name, item.color)  # Group by these properties
+            if item_key not in item_stacks:
+                item_stacks[item_key] = {
+                    "count": 1,
+                    "first_index": i,
+                    "item": item
+                }
+            else:
+                item_stacks[item_key]["count"] += 1
+
+        # Display stacked inventory
+        for i, (key, stack) in enumerate(item_stacks.items()):
+            item = stack["item"]
+            prefix = ">" if stack["first_index"] == self.selected_slot else " "
+            
+            # Build item line with stack count
             item_parts = [
-                {"text": prefix, "color": "#00ff00" if i == self.selected_slot else "#ffffff"},
+                {"text": prefix, "color": "#00ff00" if stack["first_index"] == self.selected_slot else "#ffffff"},
                 {"text": " " + item.name, "color": item.color}
             ]
+            
+            # Add stack count if more than 1
+            if stack["count"] > 1:
+                item_parts.append({"text": f" (x{stack['count']})", "color": "#808080"})
+                
+            # Add item stats
             if item.weapon:
                 item_parts.append({"text": f" - DMG: {item.weapon.damage}", "color": "#ff0000"})
             if item.armor:
                 item_parts.append({"text": f" - DEF: {item.armor.defense}", "color": "#00ffff"})
+                
             lines.append(item_parts)
-        
+
         return lines
     
     def break_container(self, x: int, y: int, tile: Tile):

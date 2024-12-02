@@ -182,10 +182,9 @@ document.addEventListener('DOMContentLoaded', (event) => {
                 });
             }
             inventory.appendChild(p);
-    
         });
-
-        inputLocked = false;  // Unlock input after update
+    
+        inputLocked = false;
     });
 
     // Handle save and quit button
