@@ -57,7 +57,13 @@
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 3,
-          "loot": ["sword_basic", "plate_armor"],
+          "loot": [
+              "sword_basic", 
+              "plate_armor",
+              "healing_potion",
+              "strength_potion",
+              "defense_potion"
+          ],
           "score": 5
       },
       "breakable": {
@@ -72,7 +78,13 @@
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 5,
-          "loot": ["magic_sword", "plate_armor"],
+          "loot": [
+              "magic_sword",
+              "plate_armor",
+              "healing_potion",
+              "strength_potion", 
+              "defense_potion"
+          ],
           "score": 50
       },
       "breakable": {

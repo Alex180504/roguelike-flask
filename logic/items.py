@@ -31,7 +31,29 @@ class ArmorComponent:
             "durability": self.durability
         }
 
+@dataclass
+class ConsumableComponent:
+    modifiers: Dict[str, int]  # Stats to modify: hp, def, crit_rate, stamina, damage
+    duration: int = 0  # Number of turns effect lasts (0 = permanent)
+    consumed: bool = False
+    
+    def to_dict(self) -> Dict:
+        return {
+            "modifiers": self.modifiers,
+            "duration": self.duration
+        }
+
 class Item:
+    def __init__(self, id: str, name: str, modules: List[str], color: str = "#ffffff", char: str = "?"):
+        self.id = id
+        self.name = name 
+        self.modules = modules
+        self.weapon: Optional[WeaponComponent] = None
+        self.armor: Optional[ArmorComponent] = None
+        self.consumable: Optional[ConsumableComponent] = None
+        self.color = color
+        self.char = char
+
     @staticmethod 
     def from_json(data: Union[str, Dict]) -> 'Item':
         """Load item from JSON data or item ID"""
@@ -77,6 +99,14 @@ class Item:
                 defense=armor_data['defense'],
                 durability=armor_data['durability']
             )
+
+        # Initialize consumable component
+        if 'consumable' in item.modules and 'consumable' in data:
+            consumable_data = data['consumable']
+            item.consumable = ConsumableComponent(
+                modifiers=consumable_data['modifiers'],
+                duration=consumable_data.get('duration', 0)
+            )
             
         return item
 
@@ -89,17 +119,9 @@ class Item:
             "color": self.color,
             "char": self.char,
             "weapon": self.weapon.to_dict() if self.weapon else None,
-            "armor": self.armor.to_dict() if self.armor else None
+            "armor": self.armor.to_dict() if self.armor else None,
+            "consumable": self.consumable.to_dict() if self.consumable else None
         }
-
-    def __init__(self, id: str, name: str, modules: List[str], color: str = "#ffffff", char: str = "?"):
-        self.id = id
-        self.name = name
-        self.modules = modules
-        self.weapon: Optional[WeaponComponent] = None
-        self.armor: Optional[ArmorComponent] = None
-        self.color = color
-        self.char = char
 
     def __str__(self) -> str:
         parts = [self.name]

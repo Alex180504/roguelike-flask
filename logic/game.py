@@ -342,11 +342,40 @@ class GameSession:
         return visible_map
 
     def use_item(self, slot: int):
-        """Handle equipping/unequipping items"""
+        """Handle equipping/unequipping/consuming items"""
         if slot >= len(self.inventory):
             return
             
         item = self.inventory[slot]
+        
+        # Handle consumable items
+        if item.consumable:
+            # Apply effects
+            for stat, value in item.consumable.modifiers.items():
+                if stat == 'hp':
+                    self.hp = min(self.hp + value, self.max_hp)
+                elif stat == 'def':
+                    self.temp_defense = value
+                    self.temp_defense_turns = item.consumable.duration
+                elif stat == 'damage':
+                    self.temp_damage = value
+                    self.temp_damage_turns = item.consumable.duration
+                elif stat == 'crit_rate':
+                    self.temp_crit = value
+                    self.temp_crit_turns = item.consumable.duration
+                elif stat == 'stamina':
+                    self.stamina = min(self.stamina + value, self.max_stamina)
+
+            # Log the effect
+            self.event_log.append([
+                {"text": f"Used {item.name}!", "color": "#00ff00"}
+            ])
+
+            # Remove the consumed item
+            self.inventory.pop(slot)
+            return
+
+        # Handle other item types...
         
         if item.weapon and "weapon" in self.equipment_slots:
             # Handle weapon equip/unequip
