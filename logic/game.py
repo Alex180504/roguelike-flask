@@ -139,12 +139,13 @@ class GameSession:
 
         # Calculate XP details for UI
         state = self.get_state()
-        state.update({
-            "xp": self.xp,
-            "xp_to_next_level": self.xp_for_next_level,
-            "character_level": self.level,
-            "dungeon_level": self.dungeon_level,
-        })
+        # state.update({
+        #     "xp": self.xp,
+        #     "xp_to_next_level": self.xp_for_next_level,
+        #     "character_level": self.level,
+        #     "dungeon_level": self.dungeon_level,
+        #     "score": self.score,
+        # })
         
         return state
 
@@ -167,30 +168,49 @@ class GameSession:
 
     def get_state(self) -> dict:
         """Return complete game state"""
-        nearest_enemy = self.find_nearest_enemy()
-        enemy_info = {
-            "enemy_name": nearest_enemy.name if nearest_enemy else "None",
-            "enemy_hp": nearest_enemy.hp if nearest_enemy else 0,
-            "enemy_max_hp": nearest_enemy.max_hp if nearest_enemy else 0,
-            "enemy_stamina": nearest_enemy.stamina if nearest_enemy else 0,
-            "enemy_max_stamina": nearest_enemy.max_stamina if nearest_enemy else 0
-        }
+        # Get weapon and armor stats including buffs
+        weapon_damage = self.get_weapon_damage()
+        if hasattr(self, 'temp_damage'):
+            weapon_damage += self.temp_damage
+            
+        armor_defense = self.get_armor_defense() 
+        if hasattr(self, 'temp_defense'):
+            armor_defense += self.temp_defense
+
+        # Get nearest visible enemy stats
+        nearest = self.find_nearest_enemy()
+        enemy_visible = nearest and tuple(nearest.position[::-1]) in self.visible_tiles
+
+        # print("Player defense:", armor_defense)
+        # print("Player damage:", weapon_damage)
+        # print("Enemy damage:", nearest.combat.damage if enemy_visible else 0)
+        # print("Enemy defense:", nearest.combat.defense if enemy_visible else 0)
         
-        return {
+        state = {
             "event_log": self.event_log,
             "inventory_lines": self.get_inventory_display(),
+            "enemy_visible": enemy_visible,
+            "enemy_name": nearest.name if enemy_visible else "None",
+            "enemy_hp": nearest.hp if enemy_visible else 0,
+            "enemy_max_hp": nearest.max_hp if enemy_visible else 0,
+            "enemy_stamina": nearest.stamina if enemy_visible else 0, 
+            "enemy_max_stamina": nearest.max_stamina if enemy_visible else 0,
+            "enemy_defense": nearest.combat.defense if enemy_visible and nearest.combat else 0,
+            "enemy_damage": nearest.combat.damage if enemy_visible and nearest.combat else 0,
             "player_hp": self.hp,
             "player_max_hp": self.max_hp,
             "player_stamina": self.stamina,
             "player_max_stamina": self.max_stamina,
+            "player_damage": weapon_damage,
+            "player_defense": armor_defense,
             "xp": self.xp,
             "xp_to_next_level": self.xp_for_next_level,
             "character_level": self.level,
             "dungeon_level": self.dungeon_level,
-            "score": self.score,
-            **enemy_info  # Unpack enemy info into state
+            "score": self.score
         }
-        
+        return state
+
     def move(self, direction: str) -> bool:
         """Handle player movement"""
         self.turns += 1
@@ -313,11 +333,7 @@ class GameSession:
                         row.append(tile)
                     elif (x,y) in self.discovered_tiles:
                         # Tile was previously discovered but not currently visible
-                        # Gray it out safely
-                        if 'color' in tile:
-                            tile['color'] = fade_color(tile['color'])
-                        else:
-                            tile['color'] = 'gray'  # Default color if none exists
+                        tile['color'] = '#4d4d4d'
                         row.append(tile)
                     else:
                         # Completely unexplored - show as black
@@ -1274,12 +1290,3 @@ def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: di
     player_pos = [first_room.y + 1, first_room.x + 1]
 
     return generator, game_map, entities, player_pos, total_xp
-
-# Helper function to fade tile color to gray for LOS
-def fade_color(color: str) -> str:
-    if color.startswith('#'):
-        r = int(color[1:3], 16) // 2
-        g = int(color[3:5], 16) // 2
-        b = int(color[5:7], 16) // 2
-        return f"#{r:02x}{g:02x}{b:02x}"
-    return "gray"

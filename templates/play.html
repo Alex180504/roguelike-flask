@@ -27,8 +27,46 @@
         </div>
     </div>
     <div class="bottom-bar">
-        <span id="enemy-info">Enemy: {{ enemy_name }} HP: {{ enemy_hp }}/{{ enemy_max_hp }} Stamina: {{ enemy_stamina }}/{{ enemy_max_stamina }}</span>
-        <span id="player-info">HP: {{ player_hp }}/{{ player_max_hp }} Stamina: {{ player_stamina }}/{{ player_max_stamina }} XP: {{ xp }}/{{ xp_to_next_level }} Character level: {{ character_level }} Dungeon level: {{ dungeon_level }}</span>
+        <span id="enemy-info" style="display: none;">
+            <span class="enemy-block">
+                Enemy: <span class="enemy-name"></span>
+            </span>
+            <span class="enemy-hp-block">
+                HP: <span class="enemy-hp"></span>/<span class="enemy-maxhp"></span>
+            </span>
+            <span class="enemy-stamina-block">
+                Stamina: <span class="enemy-stamina"></span>/<span class="enemy-maxstamina"></span>
+            </span>
+            <span class="enemy-damage-block">
+                ATK: <span class="enemy-damage"></span>
+            </span>
+            <span class="enemy-defense-block">
+                DEF: <span class="enemy-defense"></span>
+            </span>
+        </span>
+        <span id="player-info">
+            <span class="player-hp-block">
+                HP: <span class="player-hp"></span>/<span class="player-maxhp"></span>
+            </span>
+            <span class="player-stamina-block">
+                Stamina: <span class="player-stamina"></span>/<span class="player-maxstamina"></span>
+            </span>
+            <span class="player-damage-block">
+                ATK: <span class="player-damage"></span>
+            </span>
+            <span class="player-defense-block">
+                DEF: <span class="player-defense"></span>
+            </span>
+            <span class="player-xp-block">
+                XP: <span class="player-xp"></span>/<span class="player-nextxp"></span>
+            </span>
+            <span class="player-level-block">
+                Level: <span class="player-level"></span>
+            </span>
+            <span class="player-score-block">
+                Score: <span class="player-score"></span>
+            </span>
+        </span>
     </div>
 </div>
 <div class="loading-screen" id="loading-screen">

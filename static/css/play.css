@@ -110,14 +110,66 @@
     width: 100%;
     padding: 10px 20px;
     font-size: 14px;
-    color: red;
+    color: #ffffff;
     border-top: 2px solid #444;
     margin-top: 10px;
     box-sizing: border-box;
     background-color: #222;
 }
 
-/* Style the spans inside bottom bar */
+.enemy-name {
+    color: red;
+}
+
+.enemy-block {
+    color: white;
+}
+
+.enemy-hp-block {
+    color: #00ff00;
+}
+
+.enemy-stamina-block {
+    color: orange;
+}
+
+.enemy-damage-block {
+    color: red;
+}
+
+.enemy-defense-block {
+    color: #00ffff;
+}
+
+/* Player Info Blocks */
+.player-hp-block {
+    color: #00ff00;
+}
+
+.player-stamina-block {
+    color: orange;
+}
+
+.player-damage-block {
+    color: red;
+}
+
+.player-defense-block {
+    color: #00ffff;
+}
+
+.player-xp-block {
+    color: #ffff00;
+}
+
+.player-level-block {
+    color: #ffffff;
+}
+
+.player-score-block {
+    color: #8d5dff;
+}
+
 .bottom-bar span {
     white-space: nowrap;
     overflow: hidden;

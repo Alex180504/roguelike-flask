@@ -448,30 +448,8 @@ def handle_init(data):
         width = data.get('width')
         height = data.get('height')
         
-        # Get initial game state
-        state = {
-            "game_display": game_session.get_visible_map(width, height),
-            "event_log": [],
-            "inventory_lines": game_session.get_inventory_display(),
-            "enemy_name": "None",
-            "enemy_hp": 0,
-            "enemy_max_hp": 0,
-            "enemy_stamina": 0,
-            "enemy_max_stamina": 0,
-            "player_hp": game_session.hp,
-            "player_max_hp": game_session.max_hp,
-            "player_stamina": game_session.stamina,
-            "player_max_stamina": game_session.max_stamina,
-            "xp": game_session.xp,
-            "xp_to_next_level": 100,
-            "character_level": game_session.level,
-            "dungeon_level": game_session.dungeon_level
-        }
-        
-        # Signal initialization complete
-        #emit('init_complete')
-        
-        # Send initial state
+        state = game_session.get_state()
+        state["game_display"] = game_session.get_visible_map(width, height)
         emit('update', state)
 
 def calculate_initial_dimensions():
