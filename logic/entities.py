@@ -36,13 +36,17 @@ class MeleeCombatComponent:
         return {
             "damage": self.damage,
             "defense": self.defense,
-            "in_combat": self.in_combat
+            "in_combat": self.in_combat,
+            "combat_target": self.combat_target,
+            "aggro_range": self.aggro_range
         }
 
     def to_json(self) -> Dict:
         return {
             "damage": self.damage,
             "defense": self.defense,
+            "in_combat": self.in_combat,
+            "combat_target": self.combat_target,
             "aggro_range": self.aggro_range
         }
 
@@ -83,6 +87,7 @@ class InventoryComponent:
     def to_dict(self) -> Dict:
         return {
             "capacity": self.capacity,
+            "possible_drops": self.possible_drops,
             "items": [item.id if item else None for item in self.items]
         }
 
@@ -158,16 +163,20 @@ class Entity:
 
     def can_move_to(self, new_pos: List[int]) -> bool:
         """Check if entity can move to new position"""
+        print(f"Checking move to {new_pos}") # Debug
         if not game_map:
+            print("Error: game_map not set")
             return False
             
         # Check map bounds
         if not (0 <= new_pos[0] < len(game_map) and 
                 0 <= new_pos[1] < len(game_map[0])):
+            print(f"Error: Position {new_pos} out of bounds")
             return False
 
         # Check base tile walkability
         if not game_map[new_pos[0]][new_pos[1]].get('is_walkable', False):
+            print(f"Error: Position {new_pos} is not walkable")
             return False
             
         # Check for other entities (including player)
@@ -200,10 +209,14 @@ class Entity:
             "char": self.char,
             "color": self.color,
             "position": self.position,
+            "name": self.name,
             "hp": self.hp,
             "max_hp": self.max_hp,
             "stamina": self.stamina,
-            "max_stamina": self.max_stamina
+            "max_stamina": self.max_stamina,
+            "xp_value": self.xp_value,
+            "score_value": self.score_value,
+            "modules": self.modules
         }
         if self.combat:
             data["combat"] = self.combat.to_dict()
@@ -228,18 +241,22 @@ class Entity:
             "modules": self.modules
         }
         if self.combat:
-            data["combat"] = self.combat.to_json()
+            data["combat"] = self.combat.to_dict()
         if self.inventory:
-            data["inventory"] = self.inventory.to_json()
+            data["inventory"] = self.inventory.to_dict()
+        # Reset navigation state on save
+        self.path_cache = {}
+        self.nav_graph = {}
+        self.current_path = None
         return data
 
-    @classmethod
+    @classmethod 
     def from_json(cls, data: Dict) -> 'Entity':
         """Create entity from JSON data"""
         entity = cls(
             id=data['id'],
             char=data['char'],
-            color=data['color'],
+            color=data['color'], 
             position=data['position'],
             modules=data['modules']
         )
@@ -247,9 +264,14 @@ class Entity:
         # Restore stats
         entity.hp = data['hp']
         entity.max_hp = data['max_hp']
-        entity.stamina = data['stamina'] 
+        entity.stamina = data['stamina']
         entity.max_stamina = data['max_stamina']
         
+        # Force navigation rebuild on load
+        entity.nav_graph = {} # Ensure empty to trigger rebuild
+        entity.path_cache = {} # Clear path cache
+        entity.current_path = None # Clear current path
+
         # Restore components
         if 'combat' in data:
             combat_data = data['combat']
@@ -258,6 +280,9 @@ class Entity:
                 defense=combat_data['defense'],
                 aggro_range=combat_data.get('aggro_range', 5)
             )
+            # Reset combat state
+            entity.combat.in_combat = False
+            entity.combat.combat_target = None
             
         if 'inventory' in data:
             inventory_data = data['inventory']
@@ -265,17 +290,22 @@ class Entity:
                 capacity=inventory_data['capacity'],
                 possible_drops=inventory_data['possible_drops']
             )
-        
-        # Initialize pathfinding structures
-        entity.path_cache = {}
-        entity.nav_graph = {}
-        entity.current_path = None
-        
+            # Restore inventory items
+            if 'items' in inventory_data:
+                entity.inventory.items = [
+                    Item.from_json(item) if item else None 
+                    for item in inventory_data['items']
+                ]
+                
         return entity
 
     def update(self, player_pos: List[int], dungeon: 'dungeonGenerator') -> None:
         if not self.combat:
             return
+            
+        # Force rebuild nav graph if empty
+        if not self.nav_graph:
+            self.construct_nav_graph(dungeon)
             
         # Check combat state
         if self.combat.in_combat:
