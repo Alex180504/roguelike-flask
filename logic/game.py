@@ -107,6 +107,7 @@ class GameSession:
             # Item usage
             case 'f':
                 if 0 <= self.selected_slot < len(self.inventory):
+                    print(f"Using item in slot {self.selected_slot}")
                     self.use_item(self.selected_slot)
 
             # Quick unequip
@@ -213,6 +214,29 @@ class GameSession:
 
     def move(self, direction: str) -> bool:
         """Handle player movement"""
+        # Decrement temp effect durations
+        # TODO: Rework into a modular buff/debuff system, allowing multiple concurrent effects with independent duration timers
+        if hasattr(self, 'temp_defense_turns'):
+            self.temp_defense_turns -= 1
+            if self.temp_defense_turns <= 0:
+                self.temp_defense = 0
+                delattr(self, 'temp_defense_turns')
+                self.event_log.append([{"text": "Defense boost wore off!", "color": "#ff0000"}])
+                
+        if hasattr(self, 'temp_damage_turns'):
+            self.temp_damage_turns -= 1
+            if self.temp_damage_turns <= 0:
+                self.temp_damage = 0
+                delattr(self, 'temp_damage_turns')
+                self.event_log.append([{"text": "Strength boost wore off!", "color": "#ff0000"}])
+                
+        if hasattr(self, 'temp_crit_turns'):
+            self.temp_crit_turns -= 1
+            if self.temp_crit_turns <= 0:
+                self.temp_crit = 0
+                delattr(self, 'temp_crit_turns')
+                self.event_log.append([{"text": "Crit rate boost wore off!", "color": "#ff0000"}])
+
         self.turns += 1
         # Store old position for enemy pathfinding
         old_position = self.player_position.copy()
@@ -360,78 +384,114 @@ class GameSession:
     def use_item(self, slot: int):
         """Handle equipping/unequipping/consuming items"""
         if slot >= len(self.inventory):
+            print("Invalid slot")
             return
             
         item = self.inventory[slot]
         
-        # Handle consumable items
-        if item.consumable:
-            # Apply effects
-            for stat, value in item.consumable.modifiers.items():
-                if stat == 'hp':
-                    self.hp = min(self.hp + value, self.max_hp)
-                elif stat == 'def':
-                    self.temp_defense = value
-                    self.temp_defense_turns = item.consumable.duration
-                elif stat == 'damage':
-                    self.temp_damage = value
-                    self.temp_damage_turns = item.consumable.duration
-                elif stat == 'crit_rate':
-                    self.temp_crit = value
-                    self.temp_crit_turns = item.consumable.duration
-                elif stat == 'stamina':
-                    self.stamina = min(self.stamina + value, self.max_stamina)
+        # Handle consumable items first
+        if "consumable" in item.modules and item.consumable:
+            # Check for overlapping effects
+            if item.consumable.defense_mod and hasattr(self, 'temp_defense_turns'):
+                self.event_log.append([
+                    {"text": "A defense boost is already active!", "color": "#ff0000"}
+                ])
+                return
+                
+            if item.consumable.damage_mod and hasattr(self, 'temp_damage_turns'):
+                self.event_log.append([
+                    {"text": "A damage boost is already active!", "color": "#ff0000"}
+                ])
+                return
+                
+            if item.consumable.crit_rate_mod and hasattr(self, 'temp_crit_turns'):
+                self.event_log.append([
+                    {"text": "A critical hit boost is already active!", "color": "#ff0000"}
+                ])
+                return
 
-            # Log the effect
+            # Apply effects since no conflicts exist
+            if item.consumable.hp_mod:
+                self.hp = min(self.hp + item.consumable.hp_mod, self.max_hp)
+            if item.consumable.stamina_mod:
+                self.stamina = min(self.stamina + item.consumable.stamina_mod, self.max_stamina)
+            if item.consumable.defense_mod:
+                self.temp_defense = item.consumable.defense_mod
+                self.temp_defense_turns = item.consumable.duration
+                self.event_log.append([
+                    {"text": f"Defense boosted by {item.consumable.defense_mod} for {item.consumable.duration} turns!", "color": "#00ff00"}
+                ])
+            if item.consumable.damage_mod:
+                self.temp_damage = item.consumable.damage_mod
+                self.temp_damage_turns = item.consumable.duration
+                self.event_log.append([
+                    {"text": f"Damage boosted by {item.consumable.damage_mod} for {item.consumable.duration} turns!", "color": "#00ff00"}
+                ])
+            if item.consumable.crit_rate_mod:
+                self.temp_crit = item.consumable.crit_rate_mod
+                self.temp_crit_turns = item.consumable.duration
+                self.event_log.append([
+                    {"text": f"Critical hit chance boosted by {item.consumable.crit_rate_mod}% for {item.consumable.duration} turns!", "color": "#00ff00"}
+                ])
+
             self.event_log.append([
                 {"text": f"Used {item.name}!", "color": "#00ff00"}
             ])
-
-            # Remove the consumed item
             self.inventory.pop(slot)
             return
 
-        # Handle other item types...
-        
-        if item.weapon and "weapon" in self.equipment_slots:
-            # Handle weapon equip/unequip
-            if self.equipment_slots["weapon"] == item:
-                # Unequip - add back to inventory
-                self.equipment_slots["weapon"] = None
+        # Rest of method for handling equipment...
+
+        # Handle equipment - check modules first
+        if "amulet" in item.modules and item.amulet:
+            if self.equipment_slots["amulet"] == item:
+                # Unequip - move item back to inventory
+                self.equipment_slots["amulet"] = None
+                self.inventory[slot] = item  # Keep item in same slot
                 self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
             else:
-                # Remove from inventory before equipping
+                # Swap items
+                if self.equipment_slots["amulet"]:
+                    old_item = self.equipment_slots["amulet"]
+                    self.inventory[slot] = old_item
+                    self.event_log.append([{"text": f"Unequipped {old_item.name}", "color": "#ffff00"}])
+                else:
+                    self.inventory.pop(slot)
+                self.equipment_slots["amulet"] = item
+                self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
+            return
+
+        if "weapon" in item.modules and item.weapon:
+            if self.equipment_slots["weapon"] == item:
+                # Unequip
+                self.equipment_slots["weapon"] = None 
+                self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
+            else:
+                # Equip new
                 self.inventory.pop(slot)
-                # Return previously equipped item to inventory if any
                 if self.equipment_slots["weapon"]:
                     old_item = self.equipment_slots["weapon"]
                     self.inventory.append(old_item)
-                    self.event_log.append([
-                        {"text": f"Unequipped {old_item.name}", "color": "#ffff00"}
-                    ])
-                # Equip new item
+                    self.event_log.append([{"text": f"Unequipped {old_item.name}", "color": "#ffff00"}])
                 self.equipment_slots["weapon"] = item
                 self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
-                
-        elif item.armor and "armor" in self.equipment_slots:
-            # Handle armor equip/unequip 
+            return
+
+        if "armor" in item.modules and item.armor:
             if self.equipment_slots["armor"] == item:
-                # Unequip - add back to inventory
+                # Unequip
                 self.equipment_slots["armor"] = None
                 self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
             else:
-                # Remove from inventory before equipping
+                # Equip new
                 self.inventory.pop(slot)
-                # Return previously equipped item to inventory if any
                 if self.equipment_slots["armor"]:
                     old_item = self.equipment_slots["armor"]
                     self.inventory.append(old_item)
-                    self.event_log.append([
-                        {"text": f"Unequipped {old_item.name}", "color": "#ffff00"}
-                    ])
-                # Equip new item
+                    self.event_log.append([{"text": f"Unequipped {old_item.name}", "color": "#ffff00"}])
                 self.equipment_slots["armor"] = item
                 self.event_log.append([{"text": f"Equipped {item.name}", "color": "#00ff00"}])
+            return
 
     def get_inventory_display(self) -> List[Dict]:
         """Return formatted inventory display with colors and stack counts"""
@@ -448,7 +508,8 @@ class GameSession:
                 {"text": f"{slot}: ", "color": "#ffffff"},
             ]
             if item:
-                slot_text.append({"text": item.name, "color": item.color})
+                # Get item description with stats
+                slot_text.extend(item.get_description())
             else:
                 slot_text.append({"text": "empty", "color": "#666666"})
             lines.append(slot_text)
@@ -456,21 +517,15 @@ class GameSession:
         # Inventory header 
         lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
         
-        # Display each inventory item individually to maintain selection
+        # Display each inventory item with stats
         for i, item in enumerate(self.inventory):
             prefix = ">" if i == self.selected_slot else " "
             
             item_parts = [
                 {"text": prefix, "color": "#00ff00" if i == self.selected_slot else "#ffffff"},
-                {"text": " " + item.name, "color": item.color}
+                {"text": " ", "color": "#ffffff"}
             ]
-            
-            # Add item stats
-            if item.weapon:
-                item_parts.append({"text": f" - DMG: {item.weapon.damage}", "color": "#ff0000"})
-            if item.armor:
-                item_parts.append({"text": f" - DEF: {item.armor.defense}", "color": "#00ffff"})
-                
+            item_parts.extend(item.get_description())
             lines.append(item_parts)
 
         return lines
@@ -484,7 +539,7 @@ class GameSession:
         num_items = randint(1, tile.container.capacity)
         for _ in range(num_items):
             item_id = choice(tile.container.loot)
-            item = Item(item_id, name="", modules=[])
+            item = Item.from_json(item_id)
             self.inventory.append(item)
             
             self.event_log.append([
@@ -698,23 +753,37 @@ class GameSession:
             return "player_died"  # Add return value for death
 
     def get_weapon_damage(self) -> int:
-        """Calculate total weapon damage from equipped weapon"""
+        """Calculate total weapon damage including amulet modifiers"""
         base_damage = 1  # Bare hands damage
         if self.equipment_slots["weapon"]:
             weapon = self.equipment_slots["weapon"]
-            if weapon.weapon:  # Check for weapon component
+            if weapon.weapon:
                 base_damage = weapon.weapon.damage
+                
+        # Apply amulet modifiers
+        if self.equipment_slots["amulet"]:
+            amulet = self.equipment_slots["amulet"]
+            if amulet.amulet:
+                base_damage = int(base_damage * amulet.amulet.damage_mult)
+                
         return base_damage
 
     def get_armor_defense(self) -> int:
-        """Calculate total armor defense from equipped armor"""
+        """Calculate total armor defense including amulet modifiers"""
         base_defense = 0
         if self.equipment_slots["armor"]:
             armor = self.equipment_slots["armor"]
-            if armor.armor:  # Check for armor component
+            if armor.armor:
                 base_defense = armor.armor.defense
+                
+        # Apply amulet modifiers
+        if self.equipment_slots["amulet"]:
+            amulet = self.equipment_slots["amulet"]
+            if amulet.amulet:
+                base_defense = int(base_defense * amulet.amulet.defense_mult)
+                
         return base_defense
-
+        
     def calculate_attack_damage(self, attacker_damage: int, target_defense: int) -> Tuple[int, bool]:
         """Calculate final damage including crit chance"""
         from random import random
@@ -1041,7 +1110,7 @@ class GameSession:
         # Restore inventory and equipment
         session.inventory = [Item.from_json(item) for item in data['inventory']]
         session.equipment_slots = {
-            slot: Item.from_json(item) if item is not None else None
+            slot: Item._init_from_json(item) if item is not None else None
             for slot, item in data['equipment'].items()
         }
         
