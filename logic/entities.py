@@ -244,32 +244,33 @@ class Entity:
             modules=data['modules']
         )
         
-        entity.name = data['name']
+        # Restore stats
         entity.hp = data['hp']
         entity.max_hp = data['max_hp']
-        entity.stamina = data['stamina']
+        entity.stamina = data['stamina'] 
         entity.max_stamina = data['max_stamina']
-        entity.xp_value = data['xp_value']
-        entity.score_value = data['score_value']
-
+        
+        # Restore components
         if 'combat' in data:
+            combat_data = data['combat']
             entity.combat = MeleeCombatComponent(
-                damage=data['combat']['damage'],
-                defense=data['combat']['defense'],
-                aggro_range=data['combat']['aggro_range']
+                damage=combat_data['damage'],
+                defense=combat_data['defense'],
+                aggro_range=combat_data.get('aggro_range', 5)
             )
-
+            
         if 'inventory' in data:
+            inventory_data = data['inventory']
             entity.inventory = InventoryComponent(
-                capacity=data['inventory']['capacity'],
-                possible_drops=data['inventory']['possible_drops']
+                capacity=inventory_data['capacity'],
+                possible_drops=inventory_data['possible_drops']
             )
-            if data['inventory']['items']:
-                entity.inventory.items = [
-                    Item.from_json(item_id) if item_id else None 
-                    for item_id in data['inventory']['items']
-                ]
-
+        
+        # Initialize pathfinding structures
+        entity.path_cache = {}
+        entity.nav_graph = {}
+        entity.current_path = None
+        
         return entity
 
     def update(self, player_pos: List[int], dungeon: 'dungeonGenerator') -> None:

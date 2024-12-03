@@ -154,6 +154,27 @@ class Item:
             data["amulet"] = self.amulet.to_dict()
             
         return data
+    
+    def to_json(self) -> Dict:
+        """Convert item to JSON-serializable dict"""
+        data = {
+            "id": self.id,
+            "name": self.name,
+            "color": self.color, 
+            "char": self.char,
+            "modules": self.modules
+        }
+        
+        if self.weapon:
+            data["weapon"] = self.weapon.to_dict()
+        if self.armor:
+            data["armor"] = self.armor.to_dict()
+        if self.consumable:
+            data["consumable"] = self.consumable.to_dict()
+        if self.amulet:
+            data["amulet"] = self.amulet.to_dict()
+            
+        return data
 
     @classmethod
     def from_json(cls, id: str) -> 'Item':

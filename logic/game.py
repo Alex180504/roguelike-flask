@@ -1079,12 +1079,34 @@ class GameSession:
 
     @classmethod 
     def from_json(cls, data: dict) -> 'GameSession':
-        """Create game session from JSON data"""
-        session = cls(
-            user_id=data['user_id'],
-            game_id=data.get('game_id', 0),  # Add game_id with default
-            name=data['player_name']
-        )
+        session = cls(data['user_id'], data['game_id'], data['player_name'])
+        
+        # Restore game map and rebuild dungeon generator state
+        session.game_map = data['game_map']
+        
+        # Reconstruct dungeon generator's internal grid from game map
+        for y in range(len(session.game_map)):
+            for x in range(len(session.game_map[0])):
+                tile = session.game_map[y][x]
+                if tile.get('is_walkable', False):
+                    session.generator.grid[x][y] = FLOOR
+                else:
+                    session.generator.grid[x][y] = WALL
+                    
+        # Now restore entities with proper navigation
+        session.entities = [Entity.from_json(entity) for entity in data['entities']]
+        
+        # Rebuild navigation graphs with reconstructed generator
+        for entity in session.entities:
+            if entity.combat:
+                entity.construct_nav_graph(session.generator)
+                entity.path_cache.clear() # Clear any stale paths
+                
+        # Mark entity positions as unwalkable
+        for entity in session.entities:
+            if entity.position:
+                y, x = entity.position
+                session.game_map[y][x]['is_walkable'] = False
         
         # Restore stats
         session.dungeon_level = data['dungeon_level']
@@ -1108,9 +1130,9 @@ class GameSession:
         session.score = game_stats['score']
         
         # Restore inventory and equipment
-        session.inventory = [Item.from_json(item) for item in data['inventory']]
+        session.inventory = [Item.from_json(item["id"]) for item in data['inventory']]
         session.equipment_slots = {
-            slot: Item._init_from_json(item) if item is not None else None
+            slot: Item.from_json(item["id"]) if item is not None else None
             for slot, item in data['equipment'].items()
         }
         
@@ -1118,6 +1140,11 @@ class GameSession:
         session.game_map = data['game_map']
         session.entities = [Entity.from_json(entity) for entity in data['entities']]
         
+        # Rebuild navigation graphs for all entities
+        for entity in session.entities:
+            if entity.combat:  # Only rebuild for combat entities
+                entity.construct_nav_graph(session.generator)
+
         return session
 
     def compute_los(self):

@@ -101,6 +101,82 @@
     width: 200px;
     padding: 10px;
     border-left: 2px solid #444;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.inventory h2 {
+    margin: 0 0 10px 0;
+}
+
+/* Prevent overscroll bounce effect on the inventory container */
+#inventory {
+    flex-grow: 1;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    margin: 0;
+    padding-right: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #00ff00 #222;
+    overscroll-behavior: contain; /* Prevent bounce effect */
+    -webkit-overflow-scrolling: touch; /* Smooth scroll on iOS */
+    scroll-snap-type: y proximity; /* Enable scroll snapping */
+    scroll-behavior: smooth; /* Move this from the class to the base element */
+}
+
+#inventory p {
+    margin: 0;
+    padding: 2px 4px;
+    line-height: 1.2;
+    white-space: pre-wrap; /* Allow text wrapping */
+    word-break: break-word; /* Break long words if needed */
+    width: 100%;
+    box-sizing: border-box;
+    scroll-snap-align: start; /* Snap points for items */
+}
+
+/* Disable scroll animation when at boundaries */
+#inventory.at-boundary {
+    scroll-behavior: auto;
+}
+
+#inventory:not(.at-boundary) {
+    scroll-behavior: smooth;
+}
+
+#inventory::-webkit-scrollbar {
+    width: 12px;
+}
+
+#inventory::-webkit-scrollbar-track {
+    background: #222;
+    border: 1px solid #444;
+}
+
+#inventory::-webkit-scrollbar-thumb {
+    background-color: #00ff00;
+    border: 2px solid #222;
+    box-shadow: 0 0 5px #00ff00;
+}
+
+#inventory::-webkit-scrollbar-thumb:hover {
+    background-color: #00cc00;
+}
+
+#inventory p {
+    margin: 0;
+    padding: 2px 4px;
+    line-height: 1.2;
+    white-space: pre-wrap; /* Allow text wrapping */
+    word-break: break-word; /* Break long words if needed */
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#inventory .selected-item {
+    background-color: #333;
+    width: 100%; /* Ensure highlight spans full width */
 }
 
 /* Bottom bar modifications */

@@ -169,21 +169,46 @@ document.addEventListener('DOMContentLoaded', (event) => {
         // document.getElementById('player-info').textContent = 
         //     `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
         
-        const inventory = document.getElementById('inventory');
-        inventory.innerHTML = '';
+const inventory = document.getElementById('inventory');
+    const oldSelectedItem = inventory.querySelector('.selected-item');
+    const oldScrollTop = inventory.scrollTop;
+    inventory.innerHTML = '';
+    
+    data.inventory_lines.forEach(line => {
+        const p = document.createElement('p');
+        if (Array.isArray(line)) {
+            line.forEach(segment => {
+                const span = document.createElement('span');
+                span.textContent = segment.text;
+                span.style.color = segment.color;
+                // Add selected-item class if this is the selected item
+                if (segment.text.startsWith('>')) {
+                    p.classList.add('selected-item');
+                }
+                p.appendChild(span);
+            });
+        }
+        inventory.appendChild(p);
+    });
+
+    // Handle scrolling to keep selected item visible
+    // const selectedItem = inventory.querySelector('.selected-item');
+    // if (selectedItem) {
+    //     const itemRect = selectedItem.getBoundingClientRect();
+    //     const containerRect = inventory.getBoundingClientRect();
         
-        data.inventory_lines.forEach(line => {
-            const p = document.createElement('p');
-            if (Array.isArray(line)) {
-                line.forEach(segment => {
-                    const span = document.createElement('span');
-                    span.textContent = segment.text;
-                    span.style.color = segment.color;
-                    p.appendChild(span);
-                });
-            }
-            inventory.appendChild(p);
-        });
+    //     // Check if selected item is outside visible area
+    //     if (itemRect.top < containerRect.top || itemRect.bottom > containerRect.bottom) {
+    //         selectedItem.scrollIntoView({
+    //             behavior: 'smooth',
+    //             block: 'center'
+    //         });
+    //     } else {
+    //         // Maintain scroll position if selection didn't change
+    //         inventory.scrollTop = oldScrollTop;
+    //     }
+    // }
+
     
         inputLocked = false;
 

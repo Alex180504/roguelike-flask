@@ -55,9 +55,9 @@ def is_valid_email(email):
 
 @app.route("/")
 def root():
-    # if 'user_id' in session:
-    #     return redirect(url_for('play'))
-    return "Welcome to the game!"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    return redirect(url_for('newgame'))
 
 
 @app.route("/login/", methods=["GET", "POST"])
