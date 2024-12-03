@@ -440,11 +440,11 @@ class GameSession:
         # Equipment header
         lines.append([{"text": "=== Equipment ===\n", "color": "#ffff00"}])
         
-        # Equipment slots with numbers (unchanged)
+        # Equipment slots with numbers
         slot_numbers = {'weapon': '1', 'armor': '2', 'amulet': '3'}
         for slot, item in self.equipment_slots.items():
             slot_text = [
-                {"text": f"[{slot_numbers[slot]}] ", "color": "#00ff00"},
+                {"text": f"[{slot_numbers[slot]}] ", "color": "#00ff00"},  
                 {"text": f"{slot}: ", "color": "#ffffff"},
             ]
             if item:
@@ -453,37 +453,18 @@ class GameSession:
                 slot_text.append({"text": "empty", "color": "#666666"})
             lines.append(slot_text)
 
-        # Inventory header
+        # Inventory header 
         lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
-
-        # Group identical items
-        item_stacks = {}
+        
+        # Display each inventory item individually to maintain selection
         for i, item in enumerate(self.inventory):
-            item_key = (item.id, item.name, item.color)  # Group by these properties
-            if item_key not in item_stacks:
-                item_stacks[item_key] = {
-                    "count": 1,
-                    "first_index": i,
-                    "item": item
-                }
-            else:
-                item_stacks[item_key]["count"] += 1
-
-        # Display stacked inventory
-        for i, (key, stack) in enumerate(item_stacks.items()):
-            item = stack["item"]
-            prefix = ">" if stack["first_index"] == self.selected_slot else " "
+            prefix = ">" if i == self.selected_slot else " "
             
-            # Build item line with stack count
             item_parts = [
-                {"text": prefix, "color": "#00ff00" if stack["first_index"] == self.selected_slot else "#ffffff"},
+                {"text": prefix, "color": "#00ff00" if i == self.selected_slot else "#ffffff"},
                 {"text": " " + item.name, "color": item.color}
             ]
             
-            # Add stack count if more than 1
-            if stack["count"] > 1:
-                item_parts.append({"text": f" (x{stack['count']})", "color": "#808080"})
-                
             # Add item stats
             if item.weapon:
                 item_parts.append({"text": f" - DMG: {item.weapon.damage}", "color": "#ff0000"})
