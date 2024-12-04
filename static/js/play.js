@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'x': action = 'x'; break;
             case 'f': action = 'f'; break;
             case '1': case '2': case '3': action = event.key; break;
-            // DEBUG ONLY
+            // DEBUG ONLY, WILL BE DISABLED IN PROD
             case 'h': action = 'h'; break;
             case 'j': action = 'j'; break;
             case 'l': action = 'l'; break;

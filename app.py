@@ -307,6 +307,7 @@ def leaderboard():
         FROM Game g
         JOIN User u ON g.user_id = u.user_id
         WHERE date(g.date_finished) >= ?
+        AND u.is_tester = 0
         ORDER BY g.score DESC
         LIMIT 100
     """, (day_start,))
