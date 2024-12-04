@@ -660,20 +660,13 @@ class GameSession:
         armor_defense = self.get_armor_defense()
         
         # Entity attacks player
-        if entity.stamina <= 0:
-            damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense)
-            self.hp -= damage
-            self.event_log.append([
-                {"text": f"Exhausted {entity.name} ", "color": "#ff0000"},
-                {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
-                {"text": f"you for {damage} damage!", "color": "#ff0000"}
-            ])
-        else:
+        if entity.stamina > 0:  # Changed from <= 0 to > 0
             if randint(1, 100) > 50 and self.stamina > 0:
                 self.stamina -= 1
+                entity.stamina -= 1  # Also deduct entity stamina
                 self.event_log.append([{"text": "You parry the attack!", "color": "#00ff00"}])
             else:
-                damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense)
+                damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense) 
                 self.hp -= damage
                 entity.stamina -= 1
                 self.event_log.append([
@@ -681,6 +674,10 @@ class GameSession:
                     {"text": "CRITS " if is_crit else "hits ", "color": "#ff8800" if is_crit else "#ff0000"},
                     {"text": f"you for {damage} damage!", "color": "#ff0000"}
                 ])
+        else:
+            self.event_log.append([
+                {"text": f"{entity.name} is too exhausted to attack!", "color": "#888888"}
+            ])
 
         # Player attacks entity
         if self.stamina <= 0:
