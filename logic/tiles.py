@@ -105,7 +105,7 @@ class Tile:
             return tile
 
     def _init_from_json(self):
-        with open("data/tiles.json") as f:
+        with open("data/tiles.json", encoding='utf-8') as f:
             data = json.load(f)
             tile_data = data[self.id]
             
@@ -165,7 +165,7 @@ def init_tiles():
     tiles.clear()
     tile_ids.clear()
     
-    with open("data/tiles.json") as f:
+    with open("data/tiles.json", encoding='utf-8') as f:
         data = json.load(f)
         for tile_name, tile_data in data.items():
             # Create new Tile object with name as ID
