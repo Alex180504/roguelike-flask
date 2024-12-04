@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Account Settings{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css') }}">
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/account.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Account Settings</h1>
+
+    <div class="flashes">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <div class="settings-section">
+        <h2>Change Password</h2>
+        <form action="{{ url_for('account') }}" method="post" onsubmit="return validatePasswordChange()" novalidate>
+            <input type="hidden" name="action" value="change_password">
+            <div class="form-group">
+                <label for="current_password">Current Password:</label>
+                <input type="password" id="current_password" name="current_password" required>
+            </div>
+            <div class="form-group">
+                <label for="new_password">New Password:</label>
+                <input type="password" id="new_password" name="new_password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm_password">Confirm New Password:</label>
+                <input type="password" id="confirm_password" name="confirm_password" required>
+            </div>
+            <button type="submit">Change Password</button>
+        </form>
+    </div>
+
+    <div class="settings-section">
+        <h2>Testing Account</h2>
+        {% if is_tester %}
+            <div class="tester-status">
+                This is a testing account. This setting cannot be reversed.
+            </div>
+        {% else %}
+            <form action="{{ url_for('account') }}" method="post" onsubmit="return confirmTester()" novalidate>
+                <input type="hidden" name="action" value="set_tester">
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="is_tester" name="is_tester">
+                        Set as testing account (irreversible)
+                    </label>
+                </div>
+                <button type="submit">Confirm</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="settings-section danger-zone">
+        <h2>Danger Zone</h2>
+        <form action="{{ url_for('account') }}" method="post" onsubmit="return confirmDelete()" novalidate>
+            <input type="hidden" name="action" value="delete_account">
+            <button type="submit" class="delete-button">Delete Account</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
