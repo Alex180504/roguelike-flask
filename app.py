@@ -424,6 +424,10 @@ def handle_connect():
     db = get_db()
     cursor = db.cursor()
 
+    # Get user's testing status
+    cursor.execute("SELECT is_tester FROM User WHERE user_id = ?", (user_id,))
+    is_tester = cursor.fetchone()[0]
+
     # Load specific saved game
     if 'load_game_id' in session and 'character_name' not in session:
         print("Loading specific save game, game_id:", session.get('load_game_id'))
@@ -458,6 +462,7 @@ def handle_connect():
         db.commit()
         game_id = cursor.lastrowid
         game_session = GameSession(user_id, game_id=game_id, name=character_name)
+        game_session.is_tester = is_tester
         active_sessions[user_id] = game_session
         emit('init_complete')
         return

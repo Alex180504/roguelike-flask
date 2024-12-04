@@ -14,6 +14,7 @@ class GameSession:
         self.user_id = user_id
         self.game_id = game_id
         self.player_name = name
+        self.is_tester = False
         self.dungeon_level = 1  # Initialize before dungeon generation
         
         # Add XP multiplier based on dungeon level
@@ -127,14 +128,21 @@ class GameSession:
                     ])
                     
             # DEBUG COMMANDS
-            case 'h':  
-                self.debug_spawn_stairs()
-            case 'j':  
-                self.debug_grant_xp()
-            case 'l':
-                self.debug_spawn_entity()
-            case 't':
-                self.debug_spawn_chest()
+            case 'h' | 'j' | 'l' | 't' as debug_key:
+                if not self.is_tester:
+                    self.event_log.append([
+                        {"text": "Debug commands are only available for testing accounts", "color": "#ff0000"}
+                    ])
+                    return self.get_state()
+                    
+                # Execute debug command if the user is tester
+                debug_actions = {
+                    'h': self.debug_spawn_stairs,
+                    'j': self.debug_grant_xp,
+                    'l': self.debug_spawn_entity,
+                    't': self.debug_spawn_chest
+                }
+                debug_actions[debug_key]()
             #---------------
 
 
@@ -1046,6 +1054,7 @@ class GameSession:
             'user_id': self.user_id,
             'game_id': self.game_id,  # Include game_id in serialization
             'player_name': self.player_name,
+            'is_tester': self.is_tester,
             'dungeon_level': self.dungeon_level,
             'player_position': self.player_position,
             'player_stats': {
@@ -1082,9 +1091,10 @@ class GameSession:
         """Create game session from JSON data"""
         session = cls(
             user_id=data['user_id'],
-            game_id=data.get('game_id', 0),  # Add game_id with default
+            game_id=data.get('game_id', 0),
             name=data['player_name']
         )
+        session.is_tester=data['is_tester'],
         
         # Restore stats
         session.dungeon_level = data['dungeon_level']
