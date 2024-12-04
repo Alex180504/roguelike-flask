@@ -403,6 +403,12 @@ def account():
             
     return render_template("account.html", is_tester=is_tester)
 
+@app.route("/tutorial/")
+def tutorial():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    return render_template("tutorial.html")
+
 @app.route("/logout/")
 def logout():
     session.clear()

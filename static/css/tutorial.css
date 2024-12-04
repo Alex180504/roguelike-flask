@@ -1,0 +1,120 @@
+.container {
+    max-width: 1200px;
+    margin: 20px auto 20px;
+    padding: 0 20px;
+    color: white;
+}
+
+.tutorial-section {
+    margin-bottom: 40px;
+    padding: 20px;
+    background-color: #222;
+    border: 2px solid #444;
+}
+
+.tutorial-section h2 {
+    color: #00ff00;
+    margin-top: 0;
+    border-bottom: 2px solid #444;
+    padding-bottom: 10px;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: center;
+}
+
+.key {
+    background-color: black;
+    border: 2px solid #00ff00;
+    padding: 5px 10px;
+    font-family: 'Courier New', monospace;
+    color: #00ff00;
+    text-align: center;
+    min-width: 60px;
+}
+
+.mechanics-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.mechanic {
+    padding: 15px;
+    background-color: #333;
+    border: 1px solid #444;
+}
+
+.mechanic h3 {
+    color: #00ff00;
+    margin-top: 0;
+}
+
+.mechanic p {
+    margin: 0;
+    line-height: 1.4;
+}
+
+.ui-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.ui-element {
+    padding: 15px;
+    background-color: #333;
+    border: 1px solid #444;
+}
+
+.ui-element h3 {
+    color: #00ff00;
+    margin-top: 0;
+}
+
+.ui-element p {
+    margin: 0;
+    line-height: 1.4;
+}
+
+.debug-note {
+    color: #ff6666;
+    font-style: italic;
+    margin-top: 10px;
+}
+
+.tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.tile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px;
+    background-color: #333;
+    border: 1px solid #444;
+}
+
+.tile-symbol {
+    font-family: 'Courier New', monospace;
+    font-size: 24px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: black;
+    border: 1px solid #666;
+}
+
+.tile-desc {
+    flex: 1;
+    line-height: 1.3;
+}
