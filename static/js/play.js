@@ -67,10 +67,11 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'x': action = 'x'; break;
             case 'f': action = 'f'; break;
             case '1': case '2': case '3': action = event.key; break;
-            // DEBUG ONLY
+            // DEBUG ONLY, WILL BE DISABLED IN PROD
             case 'h': action = 'h'; break;
             case 'j': action = 'j'; break;
             case 'l': action = 'l'; break;
+            case 't': action = 't'; break;
             // ----------------
             default: return;
         }
@@ -111,6 +112,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     });
 
     socket.on('update', (data) => {
+        console.log('Received state:', data); // Debug
         setLoading(false);
         // Update game display
         const gameDisplay = document.getElementById('game-display');
@@ -129,6 +131,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     
         // Update event log
         const eventLog = document.getElementById('event-log');
+        eventLog.innerHTML = '';
         if (data.event_log && data.event_log.length > 0) {
             data.event_log.forEach(logEntry => {
                 const msgElement = document.createElement('p');
@@ -162,29 +165,89 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
         // Update other UI elements
         document.getElementById('inventory').textContent = data.inventory;
-        document.getElementById('enemy-info').textContent = 
-            `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
-        document.getElementById('player-info').textContent = 
-            `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
+        // document.getElementById('enemy-info').textContent = 
+        //     `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
+        // document.getElementById('player-info').textContent = 
+        //     `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
         
-        const inventory = document.getElementById('inventory');
-        inventory.innerHTML = '';
-        
-        data.inventory_lines.forEach(line => {
-            const p = document.createElement('p');
-            if (Array.isArray(line)) {
-                line.forEach(segment => {
-                    const span = document.createElement('span');
-                    span.textContent = segment.text;
-                    span.style.color = segment.color;
-                    p.appendChild(span);
-                });
-            }
-            inventory.appendChild(p);
+const inventory = document.getElementById('inventory');
+    const oldSelectedItem = inventory.querySelector('.selected-item');
+    const oldScrollTop = inventory.scrollTop;
+    inventory.innerHTML = '';
     
-        });
+    data.inventory_lines.forEach(line => {
+        const p = document.createElement('p');
+        if (Array.isArray(line)) {
+            line.forEach(segment => {
+                const span = document.createElement('span');
+                span.textContent = segment.text;
+                span.style.color = segment.color;
+                // Add selected-item class if this is the selected item
+                if (segment.text.startsWith('>')) {
+                    p.classList.add('selected-item');
+                }
+                p.appendChild(span);
+            });
+        }
+        inventory.appendChild(p);
+    });
 
-        inputLocked = false;  // Unlock input after update
+    // Handle scrolling to keep selected item visible
+    // const selectedItem = inventory.querySelector('.selected-item');
+    // if (selectedItem) {
+    //     const itemRect = selectedItem.getBoundingClientRect();
+    //     const containerRect = inventory.getBoundingClientRect();
+        
+    //     // Check if selected item is outside visible area
+    //     if (itemRect.top < containerRect.top || itemRect.bottom > containerRect.bottom) {
+    //         selectedItem.scrollIntoView({
+    //             behavior: 'smooth',
+    //             block: 'center'
+    //         });
+    //     } else {
+    //         // Maintain scroll position if selection didn't change
+    //         inventory.scrollTop = oldScrollTop;
+    //     }
+    // }
+
+    
+        inputLocked = false;
+
+        // Update enemy info
+        const enemyInfo = document.getElementById('enemy-info');
+        if (data.enemy_visible) {
+            enemyInfo.style.display = 'inline';
+            enemyInfo.querySelector('.enemy-name').textContent = data.enemy_name;
+            enemyInfo.querySelector('.enemy-hp').textContent = data.enemy_hp;
+            enemyInfo.querySelector('.enemy-maxhp').textContent = data.enemy_max_hp;
+            enemyInfo.querySelector('.enemy-stamina').textContent = data.enemy_stamina;
+            enemyInfo.querySelector('.enemy-maxstamina').textContent = data.enemy_max_stamina;
+            enemyInfo.querySelector('.enemy-damage').textContent = data.enemy_damage;
+            enemyInfo.querySelector('.enemy-defense').textContent = data.enemy_defense;
+            console.log('Enemy stats:', {  // Debug
+                damage: data.enemy_damage,
+                defense: data.enemy_defense
+            });
+        } else {
+            enemyInfo.style.display = 'none';
+        }
+
+        // Update player info
+        const playerInfo = document.getElementById('player-info');
+        playerInfo.querySelector('.player-hp').textContent = data.player_hp;
+        playerInfo.querySelector('.player-maxhp').textContent = data.player_max_hp;
+        playerInfo.querySelector('.player-stamina').textContent = data.player_stamina;
+        playerInfo.querySelector('.player-maxstamina').textContent = data.player_max_stamina;
+        playerInfo.querySelector('.player-damage').textContent = data.player_damage;
+        playerInfo.querySelector('.player-defense').textContent = data.player_defense;
+        playerInfo.querySelector('.player-xp').textContent = data.xp;
+        playerInfo.querySelector('.player-nextxp').textContent = data.xp_to_next_level;
+        playerInfo.querySelector('.player-level').textContent = data.character_level;
+        playerInfo.querySelector('.player-score').textContent = data.score;
+        console.log('Player stats:', {  // Debug
+            damage: data.player_damage,
+            defense: data.player_defense
+        });
     });
 
     // Handle save and quit button

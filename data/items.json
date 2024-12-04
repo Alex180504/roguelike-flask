@@ -26,7 +26,7 @@
         "name": "Enchanted Sword",
         "char": "†",
         "color": "#0000FF",
-        "modules": ["weapon", "magic"],
+        "modules": ["weapon"],
         "weapon": {
             "type": "sword",
             "damage": 8,
@@ -36,6 +36,69 @@
         "magic": {
             "element": "fire",
             "spell_damage": 3
+        }
+    },
+    "healing_potion": {
+        "name": "Healing Potion",
+        "char": "!",
+        "color": "#ff0000",
+        "modules": ["consumable"],
+        "consumable": {
+            "hp_mod": 10,
+            "duration": 0
+        }
+    },
+    "strength_potion": {
+        "name": "Strength Potion",
+        "char": "!",
+        "color": "#ff8800",
+        "modules": ["consumable"],
+        "consumable": {
+            "damage_mod": 5,
+            "crit_rate_mod": 15,
+            "duration": 10
+        }
+    },
+    "defense_potion": {
+        "name": "Resilience Potion", 
+        "char": "!",
+        "color": "#0088ff",
+        "modules": ["consumable"],
+        "consumable": {
+            "defense_mod": 5,
+            "duration": 15
+        }
+    },
+    "amulet_vitality": {
+        "name": "Amulet of Vitality",
+        "char": "∩",
+        "color": "#00ff00",
+        "modules": ["amulet"],
+        "amulet": {
+            "name": "Vitality",
+            "hp_mult": 1.25,
+            "stamina_mult": 1.2
+        }
+    },
+    "amulet_power": {
+        "name": "Amulet of Power",
+        "char": "∩", 
+        "color": "#ff0000",
+        "modules": ["amulet"],
+        "amulet": {
+            "name": "Power",
+            "damage_mult": 1.15,
+            "crit_chance_mult": 1.2
+        }
+    },
+    "amulet_protection": {
+        "name": "Amulet of Protection",
+        "char": "∩",
+        "color": "#0000ff", 
+        "modules": ["amulet"],
+        "amulet": {
+            "name": "Protection",
+            "defense_mult": 1.3
         }
     }
 }

@@ -55,9 +55,9 @@ def is_valid_email(email):
 
 @app.route("/")
 def root():
-    # if 'user_id' in session:
-    #     return redirect(url_for('play'))
-    return "Welcome to the game!"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    return redirect(url_for('newgame'))
 
 
 @app.route("/login/", methods=["GET", "POST"])
@@ -307,6 +307,7 @@ def leaderboard():
         FROM Game g
         JOIN User u ON g.user_id = u.user_id
         WHERE date(g.date_finished) >= ?
+        AND u.is_tester = 0
         ORDER BY g.score DESC
         LIMIT 100
     """, (day_start,))
@@ -352,9 +353,61 @@ def leaderboard():
     
     return render_template("leaderboard.html", leaderboards=leaderboards)
 
-@app.route("/account/")
+@app.route("/account/", methods=["GET", "POST"])
 def account():
-    return "Account"
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+        
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute("SELECT is_tester FROM User WHERE user_id = ?", (session['user_id'],))
+    is_tester = cursor.fetchone()[0]
+    
+    if request.method == "POST":
+        action = request.form.get('action')
+        
+        if action == 'change_password':
+            current_password = request.form.get('current_password')
+            new_password = request.form.get('new_password')
+            
+            db = get_db()
+            cursor = db.cursor()
+            # Verify current password
+            cursor.execute("SELECT password_hash FROM User WHERE user_id = ?", (session['user_id'],))
+            stored_hash = cursor.fetchone()[0]
+            
+            if bcrypt.checkpw(current_password.encode('utf-8'), stored_hash.encode('utf-8')):
+                # Update password
+                new_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+                cursor.execute("UPDATE User SET password_hash = ? WHERE user_id = ?", 
+                             (new_hash.decode('utf-8'), session['user_id']))
+                db.commit()
+                flash("Password updated successfully", "success")
+            else:
+                flash("Current password is incorrect", "error")
+                
+        elif action == 'set_tester':
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute("UPDATE User SET is_tester = 1 WHERE user_id = ?", (session['user_id'],))
+            db.commit()
+            return redirect(url_for('account'))
+
+        elif action == 'delete_account':
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute("DELETE FROM User WHERE user_id = ?", (session['user_id'],))
+            db.commit()
+            session.clear()
+            return redirect(url_for('login'))
+            
+    return render_template("account.html", is_tester=is_tester)
+
+@app.route("/tutorial/")
+def tutorial():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    return render_template("tutorial.html")
 
 @app.route("/logout/")
 def logout():
@@ -376,6 +429,10 @@ def handle_connect():
     user_id = session['user_id']
     db = get_db()
     cursor = db.cursor()
+
+    # Get user's testing status
+    cursor.execute("SELECT is_tester FROM User WHERE user_id = ?", (user_id,))
+    is_tester = cursor.fetchone()[0]
 
     # Load specific saved game
     if 'load_game_id' in session and 'character_name' not in session:
@@ -411,6 +468,7 @@ def handle_connect():
         db.commit()
         game_id = cursor.lastrowid
         game_session = GameSession(user_id, game_id=game_id, name=character_name)
+        game_session.is_tester = is_tester
         active_sessions[user_id] = game_session
         emit('init_complete')
         return
@@ -448,30 +506,8 @@ def handle_init(data):
         width = data.get('width')
         height = data.get('height')
         
-        # Get initial game state
-        state = {
-            "game_display": game_session.get_visible_map(width, height),
-            "event_log": [],
-            "inventory_lines": game_session.get_inventory_display(),
-            "enemy_name": "None",
-            "enemy_hp": 0,
-            "enemy_max_hp": 0,
-            "enemy_stamina": 0,
-            "enemy_max_stamina": 0,
-            "player_hp": game_session.hp,
-            "player_max_hp": game_session.max_hp,
-            "player_stamina": game_session.stamina,
-            "player_max_stamina": game_session.max_stamina,
-            "xp": game_session.xp,
-            "xp_to_next_level": 100,
-            "character_level": game_session.level,
-            "dungeon_level": game_session.dungeon_level
-        }
-        
-        # Signal initialization complete
-        #emit('init_complete')
-        
-        # Send initial state
+        state = game_session.get_state()
+        state["game_display"] = game_session.get_visible_map(width, height)
         emit('update', state)
 
 def calculate_initial_dimensions():

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Tutorial{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tutorial.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Game Tutorial</h1>
+    
+    <section class="tutorial-section">
+        <h2>Movement Controls</h2>
+        <div class="controls-grid">
+            <div class="key">W / ↑</div><div>Move up</div>
+            <div class="key">S / ↓</div><div>Move down</div>
+            <div class="key">A / ←</div><div>Move left</div>
+            <div class="key">D / →</div><div>Move right</div>
+        </div>
+    </section>
+
+    <section class="tutorial-section">
+        <h2>Inventory & Equipment</h2>
+        <div class="controls-grid">
+            <div class="key">Z/X</div><div>Navigate inventory slots</div>
+            <div class="key">F</div><div>Use/equip selected item</div>
+            <div class="key">1</div><div>Unequip weapon</div>
+            <div class="key">2</div><div>Unequip armor</div>
+            <div class="key">3</div><div>Unequip amulet</div>
+        </div>
+    </section>
+
+    <section class="tutorial-section">
+        <h2>Game Mechanics</h2>
+        <div class="mechanics-list">
+            <div class="mechanic">
+                <h3>Combat</h3>
+                <p>Move into enemies to attack them. Combat uses a stamina system - each attack costs stamina which regenerates over time when not in combat.</p>
+            </div>
+            <div class="mechanic">
+                <h3>Equipment</h3>
+                <p>You can find and equip weapons (increase damage), armor (increase defense), and amulets (special bonuses). Press F to equip items from your inventory.</p>
+            </div>
+            <div class="mechanic">
+                <h3>Leveling</h3>
+                <p>Gain XP from defeating enemies and finding treasures. Level ups alternate between increasing max HP and max stamina.</p>
+            </div>
+            <div class="mechanic">
+                <h3>Dungeon Progression</h3>
+                <p>Find stairs (>) to descend deeper into the dungeon. You need to gain enough XP on each level before you can descend. Each level becomes progressively more difficult but offers better rewards.</p>
+            </div>
+            <div class="mechanic">
+                <h3>Containers</h3>
+                <p>Break barrels (○) or open chests (∏) to find loot. Chests contain better loot but are rarer than barrels.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="tutorial-section">
+        <h2>User Interface</h2>
+        <div class="ui-grid">
+            <div class="ui-element">
+                <h3>Event Log</h3>
+                <p>Shows combat results, item pickups, and other important events</p>
+            </div>
+            <div class="ui-element">
+                <h3>Game Display</h3>
+                <p>The main game view showing the dungeon, enemies, and items</p>
+            </div>
+            <div class="ui-element">
+                <h3>Inventory</h3>
+                <p>Shows your current equipment and items</p>
+            </div>
+            <div class="ui-element">
+                <h3>Status Bar</h3>
+                <p>Displays HP, stamina, attack, defense, XP, and current score</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="tutorial-section">
+        <h2>Debug Commands (Testing Accounts Only)</h2>
+        <div class="controls-grid">
+            <div class="key">H</div><div>Spawn staircase near the player</div>
+            <div class="key">J</div><div>Grant XP for level progression</div>
+            <div class="key">L</div><div>Spawn random enemy near the player</div>
+            <div class="key">T</div><div>Spawn treasure chest near the player</div>
+        </div>
+        <p class="debug-note">Note: These commands are only available for testing accounts, see account settings page</p>
+    </section>
+
+    <section class="tutorial-section">
+        <h2>Tile Dictionary</h2>
+        <div class="tiles-grid">
+            <div class="tile">
+                <div class="tile-symbol">@</div>
+                <div class="tile-desc">Player character</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">.</div>
+                <div class="tile-desc">Floor (walkable)</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">#</div>
+                <div class="tile-desc">Wall (blocks movement and vision)</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">+</div>
+                <div class="tile-desc">Closed door (can be opened)</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">/</div>
+                <div class="tile-desc">Open door</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">></div>
+                <div class="tile-desc">Stairs down (progress to next level)</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">○</div>
+                <div class="tile-desc">Barrel (breakable, contains basic loot)</div>
+            </div>
+            <div class="tile">
+                <div class="tile-symbol">∏</div>
+                <div class="tile-desc">Chest (premium loot container)</div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

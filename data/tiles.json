@@ -57,7 +57,13 @@
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 3,
-          "loot": ["sword_basic", "plate_armor"],
+          "loot": [
+              "sword_basic", 
+              "plate_armor",
+              "healing_potion",
+              "strength_potion",
+              "defense_potion"
+          ],
           "score": 5
       },
       "breakable": {
@@ -68,15 +74,24 @@
       "char": "∏",
       "colour": "#ffd700",
       "is_walkable": false,
-      "is_transparent": true,
+      "is_transparent": false,
       "modules": ["container", "breakable"],
       "container": {
           "capacity": 5,
-          "loot": ["magic_sword", "plate_armor"],
+          "loot": [
+              "magic_sword",
+              "plate_armor",
+              "healing_potion",
+              "strength_potion", 
+              "defense_potion",
+              "amulet_vitality",
+              "amulet_power", 
+              "amulet_protection"
+          ],
           "score": 50
       },
       "breakable": {
-          "hits_to_break": 1
+        "hits_to_break": 1
       }
   }
 }

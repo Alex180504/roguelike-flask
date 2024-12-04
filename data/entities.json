@@ -13,7 +13,7 @@
         "combat": {
             "damage": 2,
             "defense": 0,
-            "aggro_range": 12
+            "aggro_range": 17
         },
         "inventory": {
             "capacity": 2,
@@ -37,7 +37,7 @@
         "combat": {
             "damage": 4,
             "defense": 3,
-            "aggro_range": 6
+            "aggro_range": 8
         },
         "inventory": {
             "capacity": 2,
@@ -61,7 +61,7 @@
         "combat": {
             "damage": 4,
             "defense": 3,
-            "aggro_range": 6
+            "aggro_range": 8
         },
         "inventory": {
             "capacity": 2,

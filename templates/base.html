@@ -16,6 +16,7 @@
         <a href="{{ url_for('savedgames') }}" class="nav-item {% if request.endpoint == 'savedgames' %}active{% endif %}">Saved Games</a>
         <a href="{{ url_for('playerlog') }}" class="nav-item {% if request.endpoint == 'playerlog' %}active{% endif %}">Player Log</a>
         <a href="{{ url_for('leaderboard') }}" class="nav-item {% if request.endpoint == 'leaderboard' %}active{% endif %}">Leaderboard</a>
+        <a href="{{ url_for('tutorial') }}" class="nav-item {% if request.endpoint == 'tutorial' %}active{% endif %}">Tutorial</a>
         <a href="{{ url_for('account') }}" class="nav-item {% if request.endpoint == 'account' %}active{% endif %}">Account Settings</a>
         <a href="{{ url_for('logout') }}" class="nav-item">Log Out</a>
     </nav>
