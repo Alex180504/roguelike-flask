@@ -717,4 +717,4 @@ def handle_player_death(game_session):
 
 if __name__ == "__main__":
     #init_db()   # TESTING ONLY
-    app.run(host='0.0.0.0', debug=True)
+    app.run(host='0.0.0.0', debug=False)

@@ -1,19 +1,26 @@
 version: '3.8'
-
 services:
   web:
     build: .
-    ports:
-      - "5000:5000"
+    expose:
+      - "5000"
     volumes:
       - ./:/app
       - sqlite_data:/app/var
     environment:
       - FLASK_APP=app.py
-      - FLASK_ENV=development
+      - FLASK_ENV=production
     depends_on:
       - db
-    command: flask run --host=0.0.0.0
+  
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - web
 
   db:
     image: keinos/sqlite3
