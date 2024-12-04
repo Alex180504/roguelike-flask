@@ -78,7 +78,7 @@ class GameSession:
 
     def handle_key(self, key: str) -> dict:
         """Process a keypress and return updated game state"""
-        self.event_log = []
+        #self.event_log = []
         match key:
             # Movement
             case 'up' | 'down' | 'left' | 'right':
@@ -1073,7 +1073,11 @@ class GameSession:
                 for slot, item in self.equipment_slots.items()
             },
             'game_map': self.game_map,
-            'entities': [entity.to_json() for entity in self.entities]
+            'entities': [entity.to_json() for entity in self.entities],
+            'event_log': self.event_log,
+            'generator_grid': self.generator.grid,
+            'generator_width': self.generator.width,
+            'generator_height': self.generator.height
         }
 
     @classmethod 
@@ -1112,10 +1116,19 @@ class GameSession:
             slot: Item.from_json(item["id"]) if item is not None else None
             for slot, item in data['equipment'].items()
         }
+
+        # Reconstruct generator
+        session.generator = dungeonGenerator(data['generator_width'], data['generator_height'])
+        session.generator.grid = data['generator_grid']
         
         # Restore map and entities
         session.game_map = data['game_map']
+        set_game_map(session.game_map)
         session.entities = [Entity.from_json(entity) for entity in data['entities']]
+        # Update entity navigation
+        for entity in session.entities:
+            entity.construct_nav_graph(session.generator)
+        session.event_log = data['event_log']
 
         return session
 

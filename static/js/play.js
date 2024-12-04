@@ -131,6 +131,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     
         // Update event log
         const eventLog = document.getElementById('event-log');
+        eventLog.innerHTML = '';
         if (data.event_log && data.event_log.length > 0) {
             data.event_log.forEach(logEntry => {
                 const msgElement = document.createElement('p');
