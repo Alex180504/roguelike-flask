@@ -41,22 +41,33 @@ def bad_request(error):
 
 @app.before_request
 def require_login():
-    allowed_routes = ['login', 'register', 'static']
-    if request.endpoint not in allowed_routes and 'user_id' not in session:
+    # Public paths that don't require authentication
+    public_paths = [
+        '/login/',
+        '/register/',
+        '/static/'
+    ]
+    
+    # Check if current path is public
+    if any(request.path.startswith(path) for path in public_paths):
+        return
+        
+    # Enforce authentication for all other paths
+    if 'user_id' not in session:
+        # Handle remember me cookie
         if request.cookies.get('remember_me') == 'true':
-            session.permanent = True
+            session.permanent = True 
             app.permanent_session_lifetime = timedelta(days=7)
         else:
+            flash('Please login to access this page.', 'error')
             return redirect(url_for('login'))
-
+        
 def is_valid_email(email):
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
     return re.match(email_regex, email) is not None
 
 @app.route("/")
 def root():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
     return redirect(url_for('newgame'))
 
 
@@ -133,8 +144,8 @@ def register():
 
 @app.route("/newgame/", methods=["GET", "POST"])
 def newgame():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     if request.method == "POST":
         character_name = request.form.get('character_name', 'Player')
@@ -151,8 +162,8 @@ def newgame():
 
 @app.route("/savedgames/", methods=["GET", "POST"])
 def savedgames():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     if request.method == "POST":
         action = request.form.get('action')
@@ -211,8 +222,8 @@ def savedgames():
 
 @app.route("/playerlog/", methods=["GET", "DELETE"])
 def playerlog():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     db = get_db()
     cursor = db.cursor()
@@ -283,8 +294,8 @@ def playerlog():
 
 @app.route("/leaderboard/")
 def leaderboard():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     db = get_db()
     cursor = db.cursor()
@@ -355,8 +366,8 @@ def leaderboard():
 
 @app.route("/account/", methods=["GET", "POST"])
 def account():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     db = get_db()
     cursor = db.cursor()
@@ -405,8 +416,8 @@ def account():
 
 @app.route("/tutorial/")
 def tutorial():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
     return render_template("tutorial.html")
 
 @app.route("/logout/")
@@ -416,15 +427,15 @@ def logout():
 
 @app.route("/play")
 def play():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
+    # if 'user_id' not in session:
+    #     return redirect(url_for('login'))
         
     return render_template("play.html")
 
 @socketio.on('connect', namespace='/play')
 def handle_connect():
-    if 'user_id' not in session:
-        return
+    # if 'user_id' not in session:
+    #     return
         
     user_id = session['user_id']
     db = get_db()
@@ -497,8 +508,8 @@ def handle_connect():
 
 @socketio.on('init', namespace='/play')
 def handle_init(data):
-    if 'user_id' not in session:
-        return
+    # if 'user_id' not in session:
+    #     return
     
     user_id = session['user_id']
     if user_id in active_sessions:
@@ -600,8 +611,8 @@ def save_game_session(game_session, is_autosave=True):
 
 @socketio.on('input', namespace='/play')
 def handle_input(data):
-    if 'user_id' not in session:
-        return
+    # if 'user_id' not in session:
+    #     return
     
     user_id = session['user_id']
     if user_id not in active_sessions:
@@ -688,8 +699,8 @@ def conclude_game(game_session, reason="finished"):
 @app.route("/finish", methods=["POST"])
 def finish_game():
     """Handle manual game finish"""
-    if 'user_id' not in session:
-        return jsonify({'error': 'Not logged in'}), 401
+    # if 'user_id' not in session:
+    #     return jsonify({'error': 'Not logged in'}), 401
         
     user_id = session['user_id']
     if user_id not in active_sessions:
