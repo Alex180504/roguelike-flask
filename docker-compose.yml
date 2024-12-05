@@ -10,6 +10,16 @@ services:
     environment:
       - FLASK_APP=app.py
       - FLASK_ENV=production
+      - WEB_CONCURRENCY=4  # Number of Gunicorn workers
+    cpus: 1.0  # Use full CPU core
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
     depends_on:
       - db
     networks:

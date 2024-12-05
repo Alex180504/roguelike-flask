@@ -7,4 +7,11 @@ COPY . .
 RUN mkdir -p var
 RUN python init_db.py
 EXPOSE 5000
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--worker-class", "eventlet", "app:app"]
+CMD ["gunicorn", \
+     "--bind", "0.0.0.0:5000", \
+     "--worker-class", "eventlet", \
+     "--workers", "4", \
+     "--threads", "2", \
+     "--worker-connections", "1000", \
+     "--timeout", "120", \
+     "app:app"]
