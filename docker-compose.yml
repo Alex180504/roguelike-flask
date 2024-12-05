@@ -12,6 +12,12 @@ services:
       - FLASK_ENV=production
     depends_on:
       - db
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+        reservations:
+          cpus: '0.5'
     networks:
       - app_network
   
