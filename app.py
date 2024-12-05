@@ -697,9 +697,6 @@ def conclude_game(game_session, reason="finished"):
 @app.route("/finish", methods=["POST"])
 def finish_game():
     """Handle manual game finish"""
-    # if 'user_id' not in session:
-    #     return jsonify({'error': 'Not logged in'}), 401
-        
     user_id = session['user_id']
     if user_id not in active_sessions:
         return jsonify({'error': 'No active game'}), 400
