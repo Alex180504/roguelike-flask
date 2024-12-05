@@ -21,17 +21,13 @@ python -m pip install -r requirements.txt || {
     exit 1
 }
 
-# Create required directories
-mkdir -p var
+# Create required directories with proper permissions
+sudo mkdir -p var
+sudo chown -R $USER:$USER var
+sudo chmod 755 var
 
 # Initialize database
 python init_db.py || {
     echo "Failed to initialize database"
     exit 1
 }
-
-# Start Flask development server in background using venv Python
-sudo -E venv/bin/python -m flask run --host=0.0.0.0 --port=80 --with-threads > flask.log 2>&1 &
-
-# Store PID for later management
-echo $! > flask.pid
