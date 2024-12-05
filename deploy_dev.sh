@@ -1,13 +1,13 @@
 #!/bin/bash
 
 # Install Python and required packages if not present
-if ! command -v python3 &> /dev/null; then
+if ! command -v python3.12 &> /dev/null; then
     sudo apt-get update
     sudo apt-get install -y python3 python3-pip python3-venv
 fi
 
 # Create and activate virtual environment
-python3 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
 
 # Upgrade pip and install dependencies
