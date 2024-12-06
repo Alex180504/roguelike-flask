@@ -4,7 +4,7 @@
 if ! command -v python3 &> /dev/null; then
     sudo add-apt-repository -y ppa:deadsnakes/ppa
     sudo apt-get update
-    sudo apt-get install -y python3 python3 -venv python3-distutils
+    sudo apt-get install -y python3 python3-venv python3-distutils
 fi
 
 # Create and activate virtual environment with explicit Python version
