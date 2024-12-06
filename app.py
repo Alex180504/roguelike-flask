@@ -121,15 +121,15 @@ def register():
         email = request.form['email']
         password = request.form['password']
 
+        # Additional server-side validation for required fields
         if not username or not email or not password:
-            #flash("All fields are required.", "error")
-            #return redirect(url_for('register'))
-            abort(400, description="Bad request")
-
+            flash("All fields are required.", "error")
+            return redirect(url_for('register'))
+            #abort(400, description="Bad request")
         if not is_valid_email(email):
-            #flash("Invalid email address.", "error")
-            #return redirect(url_for('register'))
-            abort(400, description="Bad request")
+            flash("Invalid email address.", "error")
+            return redirect(url_for('register'))
+            #abort(400, description="Bad request")
 
         db = get_db()
         cursor = db.cursor()

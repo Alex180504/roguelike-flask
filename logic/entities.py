@@ -58,14 +58,14 @@ class InventoryComponent:
 
     # Initialize items list
     def __post_init__(self):
-        print("\n=== Initializing InventoryComponent ===") # Debug
+        print("Initializing InventoryComponent") # Debug
         self.items = []
         self.generate_drops()
         print(f"Generated {len(self.items)} items") # Debug
         
     # Fill inventory with random items based on drop chances
     def generate_drops(self):
-        print("\n=== Generating Drops ===")
+        print("Generating Drops")   # Debug
         
         self.items.clear()
         num_items = 0
@@ -135,7 +135,7 @@ class Entity:
         with open("data/entities.json") as f:
             data = json.load(f)
             if self.id not in data:
-                print(f"Warning: No data for entity {self.id}", file=sys.stderr)
+                print(f"Warning: No data for entity {self.id}") # Debug
                 return
                 
             entity_data = data[self.id]
@@ -154,7 +154,7 @@ class Entity:
             if 'combat' in self.modules and 'combat' in entity_data:
                 combat_data = entity_data['combat']
 
-                print(f"Combat data: {combat_data}", file=sys.stderr) # Debug
+                print(f"Combat data: {combat_data}") # Debug
                 self.combat = MeleeCombatComponent(
                     damage=combat_data['damage'],
                     defense=combat_data['defense'],
