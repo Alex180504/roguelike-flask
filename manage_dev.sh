@@ -34,6 +34,7 @@ function stop() {
 
     # Stop nginx
     sudo systemctl stop nginx
+    #sudo pkill -f python
 
     echo "Server stopped"
 }
