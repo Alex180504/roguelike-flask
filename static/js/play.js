@@ -226,7 +226,6 @@ const inventory = document.getElementById('inventory');
     // Handle save and quit button
     document.getElementById('button-exit').addEventListener('click', async () => {
         setLoading(true);
-        
         try {
             const response = await fetch('/save', {
                 method: 'POST',
@@ -281,6 +280,25 @@ const inventory = document.getElementById('inventory');
         }
     });
 
+    // Handle window close/navigation
+    window.addEventListener('beforeunload', async (event) => {
+        if (socket.connected) {
+            event.preventDefault();
+            event.returnValue = 'Your game will be saved';
+            
+            // Try to save
+            try {
+                await fetch('/save', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    keepalive: true
+                });
+            } catch (e) {
+                console.error('Failed to save game state:', e);
+            }
+        }
+    });
+    
     // Handle reconnection
     socket.on('connect', () => {
         console.log('Connected to game server');

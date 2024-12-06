@@ -8,6 +8,9 @@ from time import time
 from logic.game import GameSession
 import json
 from flask_cors import CORS
+import logging
+from logging.handlers import RotatingFileHandler
+import os
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
@@ -20,6 +23,36 @@ socketio = SocketIO(app, cors_allowed_origins=[
     "http://localhost:5000",
     "http://127.0.0.1:5000"
 ])
+
+# Set up logging
+def setup_logging():
+    log_dir = 'var/logs'
+    os.makedirs(log_dir, exist_ok=True)
+    
+    # Create handlers
+    file_handler = RotatingFileHandler(
+        f'{log_dir}/app.log',
+        maxBytes=100000,
+        backupCount=10
+    )
+    console_handler = logging.StreamHandler()
+    
+    # Set format
+    formatter = logging.Formatter(
+        '[%(asctime)s] %(levelname)s in %(module)s: %(message)s'
+    )
+    file_handler.setFormatter(formatter)
+    console_handler.setFormatter(formatter)
+    
+    # Configure Flask logger
+    app.logger.addHandler(file_handler)
+    app.logger.addHandler(console_handler)
+    app.logger.setLevel(logging.INFO)
+    
+    # Configure werkzeug logger
+    logging.getLogger('werkzeug').addHandler(file_handler)
+
+setup_logging()
 
 #Store active game sessions
 active_sessions: dict[int, GameSession] = {}
