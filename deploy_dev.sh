@@ -12,8 +12,8 @@ fi
 source venv/bin/activate
 
 # Upgrade pip and install dependencies
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt || {
+python -m pip3 install --upgrade pip
+python -m pip3 install -r requirements.txt || {
     echo "Failed to install requirements"
     exit 1
 }
