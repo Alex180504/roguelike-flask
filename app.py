@@ -7,11 +7,20 @@ from datetime import timedelta
 from time import time
 from logic.game import GameSession
 import json
+from flask_cors import CORS
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
 db_location = 'var/sqlite3.db'
 socketio = SocketIO(app)
+
+CORS(app)
+socketio = SocketIO(app, cors_allowed_origins=[
+    "https://roguelike.crabdance.com",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000"
+])
+
 #Store active game sessions
 active_sessions: dict[int, GameSession] = {}
 
