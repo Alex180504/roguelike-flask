@@ -4,7 +4,6 @@ from logic.dungeonGenerator import dungeonGenerator, FLOOR, WALL, DOOR, CORRIDOR
 from logic.tiles import tiles, init_tiles, Tile
 from logic.items import Item
 from random import randint, choice
-import json
 from logic.entities import Entity, set_game_map, Player
 from logic.dungeon_decorator import DungeonDecorator
 from logic.fov import *
@@ -15,13 +14,13 @@ class GameSession:
         self.game_id = game_id
         self.player_name = name
         self.is_tester = False
-        self.dungeon_level = 1  # Initialize before dungeon generation
+        self.dungeon_level = 1
         
         # Add XP multiplier based on dungeon level
         self.xp_multiplier = 1 + (self.dungeon_level - 1) * 0.3
         
-        # Initialize floor tile reference
-        init_tiles()  # Ensure tiles are initialized
+        # Initialize tile references
+        init_tiles()
         self.floor_tile = tiles.get("floor").to_dict()
 
         self.generator, self.game_map, self.entities, self.player_position, self.total_dungeon_xp = generate_dungeon(
@@ -45,8 +44,6 @@ class GameSession:
         self.dungeon_level = 1
         self.xp_for_next_level = 100
         self.level_up_pattern = "stamina"  # Alternates between "stamina" and "hp"
-        
-        # Track dungeon XP
         self.initial_xp = 0  # XP when entering level
         self.total_dungeon_xp = 0  # Total possible XP in current dungeon
         
@@ -75,10 +72,10 @@ class GameSession:
         # Add visibility tracking
         self.visible_tiles = set() # Currently visible tiles
         self.discovered_tiles = set() # Previously seen tiles
-        self.los_range = 20 # Vision range in tiles
+        self.los_range = 30 # Vision range in tiles
 
+    # Handle player input and return updated game state
     def handle_key(self, key: str) -> dict:
-        """Process a keypress and return updated game state"""
         #self.event_log = []
         match key:
             # Movement
@@ -127,7 +124,7 @@ class GameSession:
                         {"text": f"Unequipped {item.name} from {slot_name} slot", "color": "#ffff00"}
                     ])
                     
-            # DEBUG COMMANDS
+            # Debug commands
             case 'h' | 'j' | 'l' | 't' as debug_key:
                 if not self.is_tester:
                     self.event_log.append([
@@ -143,23 +140,11 @@ class GameSession:
                     't': self.debug_spawn_chest
                 }
                 debug_actions[debug_key]()
-            #---------------
 
-
-        # Calculate XP details for UI
         state = self.get_state()
-        # state.update({
-        #     "xp": self.xp,
-        #     "xp_to_next_level": self.xp_for_next_level,
-        #     "character_level": self.level,
-        #     "dungeon_level": self.dungeon_level,
-        #     "score": self.score,
-        # })
-        
         return state
 
     def find_nearest_enemy(self) -> Optional[Entity]:
-        """Find the closest enemy to the player"""
         if not self.entities:
             return None
             
@@ -175,16 +160,12 @@ class GameSession:
                 
         return nearest
 
+    # Return complete game state
     def get_state(self) -> dict:
-        """Return complete game state"""
-        # Get weapon and armor stats including buffs
+        # Get weapon and armor stats including temporary buffs
         weapon_damage = self.get_weapon_damage()
-        if hasattr(self, 'temp_damage'):
-            weapon_damage += self.temp_damage
             
         armor_defense = self.get_armor_defense() 
-        if hasattr(self, 'temp_defense'):
-            armor_defense += self.temp_defense
 
         # Get nearest visible enemy stats
         nearest = self.find_nearest_enemy()
@@ -220,10 +201,10 @@ class GameSession:
         }
         return state
 
+    # Handle player movement
     def move(self, direction: str) -> bool:
-        """Handle player movement"""
         # Decrement temp effect durations
-        # TODO: Rework into a modular buff/debuff system, allowing multiple concurrent effects with independent duration timers
+        # TODO: Refactor this into a modular buff/debuff system, allowing multiple concurrent effects with independent duration timers
         if hasattr(self, 'temp_defense_turns'):
             self.temp_defense_turns -= 1
             if self.temp_defense_turns <= 0:
@@ -246,7 +227,7 @@ class GameSession:
                 self.event_log.append([{"text": "Crit rate boost wore off!", "color": "#ff0000"}])
 
         self.turns += 1
-        # Store old position for enemy pathfinding
+        # Store old position for enemy pathfinding (the enemies move after the old position to make disengagment easier, this can be changed to make combat harder)
         old_position = self.player_position.copy()
         
         # Calculate new position
@@ -274,15 +255,6 @@ class GameSession:
 
         # Update entities using old position
         self.update_entities(old_position)
-
-        # Check for combat at new position
-        for entity in self.entities:
-            if entity.position == new_position and entity.combat:
-                # Start combat with this entity
-                #entity.combat.in_combat = True
-                #entity.combat.combat_target = tuple(new_position)
-                #self.resolve_combat(entity)
-                return False
 
         # Handle breakable tiles
         if 'breakable' in target_tile.get('modules', []):
@@ -329,9 +301,9 @@ class GameSession:
                 entity.stamina = min(entity.max_stamina, entity.stamina + 1)
     
         return True
-
+    
+    # Restore 1 stamina point if not in combat
     def restore_stamina(self):
-        """Restore 1 stamina point if not in combat this turn"""
         in_combat = False
         for entity in self.entities:
             if entity.combat and entity.combat.in_combat:
@@ -341,9 +313,9 @@ class GameSession:
         if not in_combat:
             self.stamina = min(self.max_stamina, self.stamina + 1)
 
+    # Modify visible map to handle fog of war
     def get_visible_map(self, width: int, height: int) -> List[List[Dict]]:
-        """Modify visible map to handle fog of war"""
-        # Update FOV first
+        # Update FOV
         self.compute_los()
         
         half_width = width // 2  
@@ -364,11 +336,11 @@ class GameSession:
                         # Tile is currently visible
                         row.append(tile)
                     elif (x,y) in self.discovered_tiles:
-                        # Tile was previously discovered but not currently visible
+                        # Tile discovered but not currently visible
                         tile['color'] = '#4d4d4d'
                         row.append(tile)
                     else:
-                        # Completely unexplored - show as black
+                        # Tile undiscovered
                         row.append({"char": " ", "color": "black", "is_walkable": False})
                 else:
                     row.append({"char": " ", "color": "black", "is_walkable": False})
@@ -397,7 +369,7 @@ class GameSession:
             
         item = self.inventory[slot]
         
-        # Handle consumable items first
+        # Handle consumable items
         if "consumable" in item.modules and item.consumable:
             # Check for overlapping effects
             if item.consumable.defense_mod and hasattr(self, 'temp_defense_turns'):
@@ -418,7 +390,7 @@ class GameSession:
                 ])
                 return
 
-            # Apply effects since no conflicts exist
+            # Apply consumable effects if no conflicts exist
             if item.consumable.hp_mod:
                 self.hp = min(self.hp + item.consumable.hp_mod, self.max_hp)
             if item.consumable.stamina_mod:
@@ -448,17 +420,15 @@ class GameSession:
             self.inventory.pop(slot)
             return
 
-        # Rest of method for handling equipment...
-
-        # Handle equipment - check modules first
+        # Handle equipment
         if "amulet" in item.modules and item.amulet:
             if self.equipment_slots["amulet"] == item:
-                # Unequip - move item back to inventory
+                # Unequip
                 self.equipment_slots["amulet"] = None
                 self.inventory[slot] = item  # Keep item in same slot
                 self.event_log.append([{"text": f"Unequipped {item.name}", "color": "#ffff00"}])
             else:
-                # Swap items
+                # Equip new
                 if self.equipment_slots["amulet"]:
                     old_item = self.equipment_slots["amulet"]
                     self.inventory[slot] = old_item
@@ -508,7 +478,7 @@ class GameSession:
         # Equipment header
         lines.append([{"text": "=== Equipment ===\n", "color": "#ffff00"}])
         
-        # Equipment slots with numbers
+        # Equipment slots with stats
         slot_numbers = {'weapon': '1', 'armor': '2', 'amulet': '3'}
         for slot, item in self.equipment_slots.items():
             slot_text = [
@@ -522,10 +492,10 @@ class GameSession:
                 slot_text.append({"text": "empty", "color": "#666666"})
             lines.append(slot_text)
 
-        # Inventory header 
+        # Inventory item header 
         lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
         
-        # Display each inventory item with stats
+        # Inventory item stats
         for i, item in enumerate(self.inventory):
             prefix = ">" if i == self.selected_slot else " "
             
@@ -537,37 +507,14 @@ class GameSession:
             lines.append(item_parts)
 
         return lines
-    
-    def break_container(self, x: int, y: int, tile: Tile):
-        """Handle breaking a container tile"""
-        if not tile.container:
-            return
-            
-        # Generate random loot from container
-        num_items = randint(1, tile.container.capacity)
-        for _ in range(num_items):
-            item_id = choice(tile.container.loot)
-            item = Item.from_json(item_id)
-            self.inventory.append(item)
-            
-            self.event_log.append([
-                {"text": f"Found {item.name} in {tile.id}!", "color": "#00ff00"}
-            ])
 
-        # Remove container tile
-        self.game_map[y][x] = tiles.get("tile_floor").__dict__
-
+    # Handle player hitting a breakable tile, returns True if the tile was destroyed
     def tile_hit(self, x: int, y: int) -> bool:
-        """Handle hitting a breakable tile
-        Returns True if tile was destroyed"""
-        tile = self.game_map[y][x]
-        
+        tile = self.game_map[y][x] 
         if not tile.get('breakable'):
             return False
-            
         breakable = tile['breakable']
         breakable['current_hits'] += 1
-        
         # Show progress with player name
         self.event_log.append([
             {"text": f"{self.player_name} punches ", "color": "#ffffff"},
@@ -582,11 +529,12 @@ class GameSession:
             if 'container' in tile.get('modules', []):
                 self.container_open(x, y)
             # Replace with floor
-            self.game_map[y][x] = tiles.get("floor").__dict__
+            self.game_map[y][x] = tiles.get("floor").__dict__   # This will replace with a white floor tile due to floor_tile being loaded separatly. This is a design decision to show that the floor that was covered by the container is less dusty than the exposed floor.
             return True
         
         return False
 
+    # Handle loot transfer when breaking a container tile
     def container_open(self, x: int, y: int):
         """Handle opening a container and transferring loot"""
         tile = self.game_map[y][x]
@@ -627,10 +575,9 @@ class GameSession:
             ])
         self.items_found += 1
 
+    # Update entity movement and interactions
     def update_entities(self, old_position):
-        walkable_grid = [[1 if tile.get('is_walkable', False) else 0 
-                          for tile in row] 
-                          for row in self.game_map]
+        walkable_grid = [[1 if tile.get('is_walkable', False) else 0 for tile in row] for row in self.game_map]
         
         # Block positions
         walkable_grid[old_position[0]][old_position[1]] = 0
@@ -638,19 +585,18 @@ class GameSession:
             walkable_grid[e.position[0]][e.position[1]] = 0
         
         for entity in self.entities:
-
             # Only update if entity is visible
             if tuple(entity.position[::-1]) not in self.visible_tiles:
                 continue
 
-            # Handle combat first  
+            # Handle combat
             if entity.combat.can_attack(entity.position, self.player_position):
                 entity.combat.in_combat = True
                 entity.combat.combat_target = tuple(self.player_position)
                 self.resolve_combat(entity)
                 continue
 
-            # Always try to move if not in attack range
+            # Try to move if not in attack range
             old_pos = entity.position.copy()
             entity.update(self.player_position, self.generator)
             print(f"Entity {entity.id} moving from {old_pos} to {entity.position}")
@@ -662,16 +608,16 @@ class GameSession:
                 self.game_map[old_pos[0]][old_pos[1]]['is_walkable'] = True 
                 self.game_map[entity.position[0]][entity.position[1]]['is_walkable'] = False
 
+    # Handle combat between player and entities
     def resolve_combat(self, entity: Entity):
-        """Handle combat between player and entity"""
         weapon_damage = self.get_weapon_damage()
         armor_defense = self.get_armor_defense()
         
         # Entity attacks player
-        if entity.stamina > 0:  # Changed from <= 0 to > 0
-            if randint(1, 100) > 50 and self.stamina > 0:
+        if entity.stamina > 0:
+            if randint(1, 100) > 50 and self.stamina > 0:   # Chance to parry for player
                 self.stamina -= 1
-                entity.stamina -= 1  # Also deduct entity stamina
+                entity.stamina -= 1
                 self.event_log.append([{"text": "You parry the attack!", "color": "#00ff00"}])
             else:
                 damage, is_crit = self.calculate_attack_damage(entity.combat.damage, armor_defense) 
@@ -691,7 +637,7 @@ class GameSession:
         if self.stamina <= 0:
             self.event_log.append([{"text": "Too exhausted to fight!", "color": "#ff0000"}])
         else:
-            if randint(1, 100) > 50 and entity.stamina > 0:
+            if randint(1, 100) > 50 and entity.stamina > 0: # Chance to parry for entity
                 entity.stamina -= 1
                 self.event_log.append([
                     {"text": f"{entity.name} parries your attack!", "color": "#ff0000"}
@@ -706,7 +652,7 @@ class GameSession:
                     {"text": f"{entity.name} for {damage}!", "color": "#00ff00"}
                 ])
 
-        # Handle death and XP award
+        # Handle entity death and XP award
         if entity.hp <= 0:
             # Get XP value (with fallback)
             gained_xp = getattr(entity, 'xp_value')
@@ -751,18 +697,23 @@ class GameSession:
             # Add score for defeating enemy
             self.score += entity.score_value
             self.enemies_killed += 1
-            
+
+        # Handle player death
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
-            return "player_died"  # Add return value for death
-
+            return "player_died" 
+    # Calculate total damage
     def get_weapon_damage(self) -> int:
-        """Calculate total weapon damage including amulet modifiers"""
         base_damage = 1  # Bare hands damage
+        # Apply weapon modifiers
         if self.equipment_slots["weapon"]:
             weapon = self.equipment_slots["weapon"]
             if weapon.weapon:
                 base_damage = weapon.weapon.damage
+
+        # Apply temporary damage modifiers
+        if hasattr(self, 'temp_damage'):
+            base_damage += self.temp_damage
                 
         # Apply amulet modifiers
         if self.equipment_slots["amulet"]:
@@ -771,7 +722,7 @@ class GameSession:
                 base_damage = int(base_damage * amulet.amulet.damage_mult)
                 
         return base_damage
-
+    # Calculate total defence (temporary buffs are processed in get_state and added to equipment stats to make consumables useless without equipment)
     def get_armor_defense(self) -> int:
         """Calculate total armor defense including amulet modifiers"""
         base_defense = 0
@@ -779,6 +730,10 @@ class GameSession:
             armor = self.equipment_slots["armor"]
             if armor.armor:
                 base_defense = armor.armor.defense
+
+        # Apply temporary defense modifiers
+        if hasattr(self, 'temp_defense'):
+            base_defense += self.temp_defense
                 
         # Apply amulet modifiers
         if self.equipment_slots["amulet"]:
@@ -788,8 +743,8 @@ class GameSession:
                 
         return base_defense
         
+    # Calculate final damage including crit chance
     def calculate_attack_damage(self, attacker_damage: int, target_defense: int) -> Tuple[int, bool]:
-        """Calculate final damage including crit chance"""
         from random import random
         
         # Base damage calculation
@@ -802,8 +757,8 @@ class GameSession:
             
         return base_damage, is_crit
 
+    # Handle tile interaction. Returns True if interaction occurred.
     def handle_interaction(self, x: int, y: int) -> bool:
-        """Handle tile interaction. Returns True if interaction occurred."""
         tile = self.game_map[y][x]
         
         if 'interactible' not in tile.get('modules', []):
@@ -843,14 +798,14 @@ class GameSession:
         
         return True
 
+    # Calculate XP needed for given level
     def get_xp_requirement(self, level: int) -> int:
-        """Calculate XP needed for given level"""
         if level == 2:
             return 100
         return 100 + 50 * (level - 2)
 
+    # Check and process level up if applicable
     def check_level_up(self) -> bool:
-        """Check and process level up if applicable"""
         if self.xp >= self.xp_for_next_level:
             self.level += 1
             # Add score for level up
@@ -867,14 +822,14 @@ class GameSession:
             return True
         return False
 
+    # Check if player can descend to next dungeon level
     def can_descend(self) -> bool:
-        """Check if player can descend to next level"""
         available_xp = self.xp - self.initial_xp
         required_xp = self.total_dungeon_xp * 0.75
         return available_xp >= required_xp
     
+    # Handle descent to next dungeon level
     def descend(self):
-        """Handle descent to next dungeon level"""
         # Add score for clearing level
         self.score += 1000
         # Generate new dungeon with increased difficulty
@@ -901,11 +856,9 @@ class GameSession:
         self.game_map[self.player_position[0]][self.player_position[1]] = {"char": "@", "color": "yellow"}
         self.levels_cleared += 1
         return True
-    
-    # DEBUG FUNCTIONS-----------------------------------------
 
+    # Spawn stairs down near player
     def debug_spawn_stairs(self) -> bool:
-        """Debug: Spawn stairs down near player"""
         # Find valid position near player
         for dy in [-1, 0, 1]:
             for dx in [-1, 0, 1]:
@@ -936,23 +889,22 @@ class GameSession:
                 return True
         return False
 
+    # Grant XP
     def debug_grant_xp(self) -> None:
-        """Debug: Grant XP needed for descent"""
-        needed_xp = 1000
-        if needed_xp > 0:
-            self.xp += needed_xp
-            self.event_log.append([
-                {"text": "DEBUG: ", "color": "#ff00ff"},
-                {"text": "Granted ", "color": "#ffffff"},
-                {"text": str(needed_xp), "color": "#00ff00"},
-                {"text": " XP", "color": "#ffffff"}
-            ])
-            # Check for level ups
-            while self.check_level_up():
-                pass
+        xp_bonus = 1000
+        self.xp += xp_bonus
+        self.event_log.append([
+            {"text": "DEBUG: ", "color": "#ff00ff"},
+            {"text": "Granted ", "color": "#ffffff"},
+            {"text": str(xp_bonus), "color": "#00ff00"},
+            {"text": " XP", "color": "#ffffff"}
+        ])
+        # Check for level ups
+        while self.check_level_up():
+            pass
 
+    # Spawn random entity near player
     def debug_spawn_entity(self) -> bool:
-        """Debug: Spawn random entity near player"""
         # Get random entity type
         entity_types = ["goblin", "guard", "knight"]
         entity_type = choice(entity_types)
@@ -1000,8 +952,8 @@ class GameSession:
                 
         return False
     
+    # Spawn chest near player
     def debug_spawn_chest(self) -> bool:
-        """Debug: Spawn chest near player"""
         # Find valid position near player
         for dy in [-1, 0, 1]:
             for dx in [-1, 0, 1]:
@@ -1047,12 +999,10 @@ class GameSession:
                 return True
         return False
 
-    #---------------------------------------------------------
-
     def to_json(self) -> dict:
         return {
             'user_id': self.user_id,
-            'game_id': self.game_id,  # Include game_id in serialization
+            'game_id': self.game_id,
             'player_name': self.player_name,
             'is_tester': self.is_tester,
             'dungeon_level': self.dungeon_level,
@@ -1139,8 +1089,8 @@ class GameSession:
 
         return session
 
+    # Compute what tiles are visible from player position using symmetric shadowcasting
     def compute_los(self):
-        """Compute what tiles are visible from player position using symmetric shadowcasting"""
         self.visible_tiles.clear()
         
         def blocks_light(x: int, y: int) -> bool:
@@ -1167,8 +1117,8 @@ class GameSession:
             cast_light(px, py, 1, 1.0, 0.0, self.los_range,
                       blocks_light, set_visible, get_distance, octant)
 
+# Cast light in an octant using symmetric shadow casting with wall beveling
 def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int, blocks_light, set_visible, get_distance, octant: int):
-    """Cast light in an octant using symmetric shadow casting with wall beveling"""
     if start < end:
         return
 
@@ -1223,10 +1173,9 @@ def cast_light(cx: int, cy: int, row: int, start: float, end: float, radius: int
         if blocked:
             break
 
+# Generate a dungeon with rooms, corridors, loot containers and enemies.
 def generate_dungeon(width: int, height: int, dungeon_level: int = 1, params: dict = None) -> Tuple[dungeonGenerator, List[List[Dict]], List[Entity], Tuple[int, int], float]:
     """
-    Generate a dungeon with rooms, corridors, loot containers and enemies.
-    
     Args:
         width: Dungeon width
         height: Dungeon height

@@ -70,7 +70,6 @@ def is_valid_email(email):
 def root():
     return redirect(url_for('newgame'))
 
-
 @app.route("/login/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -86,6 +85,7 @@ def login():
         cursor = db.cursor()
         cursor.execute("SELECT user_id, password_hash FROM User WHERE username = :username", {"username": username})
         user = cursor.fetchone()
+        # Compare password hashes
         if user and bcrypt.checkpw(password.encode('utf-8'), user[1].encode('utf-8')):
             session['user_id'] = user[0]
             session['username'] = username
@@ -103,7 +103,7 @@ def login():
             return response
         else:
             flash("Invalid username or password", "error")
-    return render_template("login.html") #The connection should be upgraded to socketio only when opening /play/ route, and reverted to http when user leaves the /play/route
+    return render_template("login.html")
 
 @app.route("/register/", methods=["GET", "POST"])
 def register():
@@ -144,17 +144,15 @@ def register():
 
 @app.route("/newgame/", methods=["GET", "POST"])
 def newgame():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
         
     if request.method == "POST":
         character_name = request.form.get('character_name', 'Player')
-        # TODO: Implement difficulty levels
+        # TODO: Implement game difficulty levels
         #difficulty = request.form.get('difficulty', 'medium')
         
         # Store character name in session
         session['character_name'] = character_name
-        # session['difficulty'] = difficulty  # For future implementation
+        # session['difficulty'] = difficulty
         
         return redirect(url_for('play'))
         
@@ -162,7 +160,6 @@ def newgame():
 
 @app.route("/savedgames/", methods=["GET", "POST"])
 def savedgames():
-        
     if request.method == "POST":
         action = request.form.get('action')
         saved_game_id = request.form.get('saved_game_id')
@@ -174,7 +171,7 @@ def savedgames():
         db = get_db()
         cursor = db.cursor()
         
-        if action == "delete":
+        if action == "delete":  # Delete saved game
             cursor.execute("""
                 DELETE FROM Saved_game 
                 WHERE saved_game_id = ? AND user_id = ?
@@ -182,7 +179,7 @@ def savedgames():
             db.commit()
             flash("Game deleted successfully", "success")
             
-        elif action == "load":
+        elif action == "load":  # Load saved game
             cursor.execute("""
                 SELECT game_session 
                 FROM Saved_game 
@@ -198,7 +195,7 @@ def savedgames():
                 
         return redirect(url_for('savedgames'))
         
-    # Format dates and fetch all save data
+    # Fetch save data
     db = get_db()
     cursor = db.cursor()
     cursor.execute("""
@@ -220,13 +217,10 @@ def savedgames():
 
 @app.route("/playerlog/", methods=["GET", "DELETE"])
 def playerlog():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
-        
     db = get_db()
     cursor = db.cursor()
     
-    # Define allowed sort columns and validate input
+    # Define allowed sort columns and validate input (SQL injection prevention)
     allowed_columns = {
         'character_name': 'character_name',
         'score': 'score',
@@ -240,13 +234,12 @@ def playerlog():
     # Get and validate sort parameters
     sort_by = request.args.get('sort', 'date_finished')
     if sort_by not in allowed_columns:
-        sort_by = 'date_finished'  # Default if invalid
-        
+        sort_by = 'date_finished' 
     order = request.args.get('order', 'desc').upper()
     if order not in ['ASC', 'DESC']:
-        order = 'DESC'  # Default if invalid
+        order = 'DESC'
     
-    # Handle record deletion
+    # Delete log entry
     if request.method == "DELETE":
         game_id = request.get_json().get('game_id')
         if game_id:
@@ -257,7 +250,7 @@ def playerlog():
             db.commit()
             return jsonify({'success': True})
     
-    # Fetch game records with safe sorting using parameters
+    # Fetch game records with sorting
     cursor.execute("""
         SELECT game_id, character_name, CAST(duration AS INTEGER) as duration, score, 
                levels_cleared, enemies_killed, treasures_found,
@@ -285,23 +278,16 @@ def playerlog():
         'date_finished': g[7].replace('T', ' ')
     } for g in games]
 
-    return render_template("playerlog.html", 
-                         games=games,
-                         current_sort=sort_by,
-                         current_order=order)
+    return render_template("playerlog.html", games=games, current_sort=sort_by, current_order=order)
 
 @app.route("/leaderboard/")
-def leaderboard():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
-        
+def leaderboard():        
     db = get_db()
     cursor = db.cursor()
     
     # Get current day and month start
     cursor.execute("SELECT date('now', 'start of day')")
     day_start = cursor.fetchone()[0]
-    
     cursor.execute("SELECT date('now', 'start of month')")
     month_start = cursor.fetchone()[0]
     
@@ -364,9 +350,6 @@ def leaderboard():
 
 @app.route("/account/", methods=["GET", "POST"])
 def account():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
-        
     db = get_db()
     cursor = db.cursor()
     cursor.execute("SELECT is_tester FROM User WHERE user_id = ?", (session['user_id'],))
@@ -374,7 +357,7 @@ def account():
     
     if request.method == "POST":
         action = request.form.get('action')
-        
+        # Change password
         if action == 'change_password':
             current_password = request.form.get('current_password')
             new_password = request.form.get('new_password')
@@ -394,14 +377,16 @@ def account():
                 flash("Password updated successfully", "success")
             else:
                 flash("Current password is incorrect", "error")
-                
+
+        # Set tester status
         elif action == 'set_tester':
             db = get_db()
             cursor = db.cursor()
             cursor.execute("UPDATE User SET is_tester = 1 WHERE user_id = ?", (session['user_id'],))
             db.commit()
             return redirect(url_for('account'))
-
+        
+        # Delete account
         elif action == 'delete_account':
             db = get_db()
             cursor = db.cursor()
@@ -414,8 +399,6 @@ def account():
 
 @app.route("/tutorial/")
 def tutorial():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
     return render_template("tutorial.html")
 
 @app.route("/logout/")
@@ -425,16 +408,10 @@ def logout():
 
 @app.route("/play")
 def play():
-    # if 'user_id' not in session:
-    #     return redirect(url_for('login'))
-        
     return render_template("play.html")
 
 @socketio.on('connect', namespace='/play')
-def handle_connect():
-    # if 'user_id' not in session:
-    #     return
-        
+def handle_connect():        
     user_id = session['user_id']
     db = get_db()
     cursor = db.cursor()
@@ -443,7 +420,7 @@ def handle_connect():
     cursor.execute("SELECT is_tester FROM User WHERE user_id = ?", (user_id,))
     is_tester = cursor.fetchone()[0]
 
-    # Load specific saved game
+    # Case 1: load specific saved game if load_game_id is specified
     if 'load_game_id' in session and 'character_name' not in session:
         print("Loading specific save game, game_id:", session.get('load_game_id'))
         cursor.execute("""
@@ -465,7 +442,7 @@ def handle_connect():
                 print(f"Error loading saved game: {e}")
                 session.pop('load_game_id', None)
     
-    # Create a new game
+    # Case 2: create a new game if no load_game_id and the character_name is specified by the newgame page
     if 'character_name' in session:
         print("Creating new game")
         character_name = session.pop('character_name')
@@ -479,10 +456,11 @@ def handle_connect():
         game_session = GameSession(user_id, game_id=game_id, name=character_name)
         game_session.is_tester = is_tester
         active_sessions[user_id] = game_session
+        save_game_session(game_session, is_autosave=True)
         emit('init_complete')
         return
 
-    # Load latest autosave
+    # Case 3: load last (auto)save if no load_game_id and no character_name
     print("Loading latest autosave")
     cursor.execute("""
         SELECT game_session 
@@ -503,12 +481,9 @@ def handle_connect():
             flash("Error loading autosave", "error")
         return redirect(url_for('newgame'))
 
-
+# Handle game initialization and initial update to display the game
 @socketio.on('init', namespace='/play')
 def handle_init(data):
-    # if 'user_id' not in session:
-    #     return
-    
     user_id = session['user_id']
     if user_id in active_sessions:
         game_session = active_sessions[user_id]
@@ -522,6 +497,7 @@ def handle_init(data):
 def calculate_initial_dimensions():
     return {'width': 80, 'height': 24}  # Default terminal size
 
+# Autosave on disconnect
 @socketio.on('disconnect', namespace='/play')
 def handle_disconnect():
     if 'user_id' in session:
@@ -537,6 +513,7 @@ def handle_disconnect():
             finally:
                 del active_sessions[user_id]
 
+# Save game on manual save
 @app.route("/save", methods=["POST"])
 def save_game():
     if 'user_id' not in session:
@@ -554,20 +531,8 @@ def save_game():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@socketio.on('autosave', namespace='/play')
-def handle_autosave():
-    if 'user_id' in session:
-        user_id = session['user_id']
-        if user_id in active_sessions:
-            game_session = active_sessions[user_id]
-            try:
-                save_game_session(game_session)
-                emit('autosave_complete', {'success': True})
-            except Exception as e:
-                emit('autosave_complete', {'success': False, 'error': str(e)})
-
+# Save game session to database
 def save_game_session(game_session, is_autosave=True):
-    """Helper function to save game session to database"""  # TODO: Fix weird autosave behaviour
     db = get_db()
     cursor = db.cursor()
     
@@ -607,11 +572,9 @@ def save_game_session(game_session, is_autosave=True):
     session.pop('load_game_id', None)
     session.pop('character_name', None)
 
+# Handle player input (new turn)
 @socketio.on('input', namespace='/play')
 def handle_input(data):
-    # if 'user_id' not in session:
-    #     return
-    
     user_id = session['user_id']
     if user_id not in active_sessions:
         return
@@ -620,23 +583,6 @@ def handle_input(data):
     key = data.get('action')
     width = data.get('width')
     height = data.get('height')
-
-    # Handle descent with loading state
-    # if game_session.tile_under_player and '>' in game_session.tile_under_player.get('char', ''):
-    #     if game_session.can_descend():
-    #         emit('loading_state', {
-    #             'loading': True, 
-    #             'message': 'Descending to next level...'
-    #         })
-            
-    #         if game_session.descend():
-    #             state = game_session.get_state()
-    #             state["game_display"] = game_session.get_visible_map(width, height)
-    #             emit('update', state)
-    #             return
-    #         else:
-    #             emit('loading_state', {'loading': False})
-    #             return
 
     # Process input and get game state
     state = game_session.handle_key(key)
@@ -650,8 +596,8 @@ def handle_input(data):
     
     emit('update', state)
 
+# Handle game conclusion, save to player log and delete save
 def conclude_game(game_session, reason="finished"):
-    """Handle game conclusion - save final stats and clean up"""
     db = get_db()
     cursor = db.cursor()
 
@@ -694,12 +640,9 @@ def conclude_game(game_session, reason="finished"):
         }
     }
 
+# Handle manual game finish ("finish game" button)
 @app.route("/finish", methods=["POST"])
 def finish_game():
-    """Handle manual game finish"""
-    # if 'user_id' not in session:
-    #     return jsonify({'error': 'Not logged in'}), 401
-        
     user_id = session['user_id']
     if user_id not in active_sessions:
         return jsonify({'error': 'No active game'}), 400

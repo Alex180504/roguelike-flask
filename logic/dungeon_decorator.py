@@ -11,8 +11,8 @@ class DungeonDecorator:
         self.room_tiles: List[Tuple[int, int]] = []
         self._collect_valid_tiles()
 
+    # Collect valid floor and room tiles for placement
     def _collect_valid_tiles(self):
-        """Collect valid floor and room tiles for placement"""
         for x in range(self.generator.width):
             for y in range(self.generator.height):
                 if self.generator.grid[x][y] == FLOOR:
@@ -21,18 +21,14 @@ class DungeonDecorator:
                 elif self.generator.grid[x][y] == CORRIDOR:
                     self.floor_tiles.append((x, y))
 
+    # Find valid player starting position, preferably in a room
     def find_player_start(self) -> Tuple[int, int]:
-        """Find valid player starting position, preferably in a room"""
         if self.room_tiles:
             return choice(self.room_tiles)
         return choice(self.floor_tiles)
 
-    def place_containers(self, 
-                        game_map: List[List[Dict]],
-                        num_chests: int = 3,
-                        num_barrels: int = 5,
-                        min_distance: int = 5) -> List[Tuple[int, int]]:
-        """Place treasure chests and barrels with minimum spacing"""
+    # Place treasure chests and barrels with minimum spacing
+    def place_containers(self, game_map: List[List[Dict]], num_chests: int = 3, num_barrels: int = 5, min_distance: int = 5) -> List[Tuple[int, int]]:
         container_positions = []
         positions_to_try = self.room_tiles.copy()
 
@@ -52,7 +48,7 @@ class DungeonDecorator:
             
             # Add chest to game map
             chest = tiles.get("chest")
-            game_map[pos[1]][pos[0]] = {  # Swap to use [y][x] indexing
+            game_map[pos[1]][pos[0]] = {
                 "char": chest.char,
                 "color": chest.colour,
                 "is_walkable": chest.is_walkable,
@@ -79,7 +75,7 @@ class DungeonDecorator:
             
             # Add barrel to game map
             barrel = tiles.get("barrel")
-            game_map[pos[1]][pos[0]] = {  # Swap to use [y][x] indexing
+            game_map[pos[1]][pos[0]] = { 
                 "char": barrel.char,
                 "color": barrel.colour,
                 "is_walkable": barrel.is_walkable,
@@ -128,8 +124,8 @@ class DungeonDecorator:
 
         return enemies
 
+    # Place a staircase in a random room
     def place_stairs(self) -> Tuple[int, int]:
-        """Place stairs down in a random room"""
         if not self.room_tiles:
             return None
         

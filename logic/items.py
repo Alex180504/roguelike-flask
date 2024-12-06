@@ -84,7 +84,6 @@ class Item:
         self._init_from_json()
         
     def _init_from_json(self):
-        """Load item data from JSON"""
         with open("data/items.json") as f:
             data = json.load(f)
             if self.id not in data:
@@ -135,7 +134,6 @@ class Item:
                 )
 
     def to_dict(self) -> Dict:
-        """Convert item to dictionary for serialization"""
         data = {
             "id": self.id,
             "name": self.name,
@@ -156,7 +154,6 @@ class Item:
         return data
     
     def to_json(self) -> Dict:
-        """Convert item to JSON-serializable dict"""
         data = {
             "id": self.id,
             "name": self.name,
@@ -178,7 +175,6 @@ class Item:
 
     @classmethod
     def from_json(cls, id: str) -> 'Item':
-        """Create an item from JSON data"""
         with open("data/items.json") as f:
             data = json.load(f)
             if id not in data:
@@ -236,8 +232,8 @@ class Item:
                 
             return item
 
+    # Return colored item description including modifiers
     def get_description(self) -> List[Dict]:
-        """Return colored item description including modifiers"""
         parts = [
             {"text": self.name, "color": self.color}
         ]

@@ -21,14 +21,14 @@ class MeleeCombatComponent:
     combat_target: Optional[Tuple[int, int]] = None
     aggro_range: int = 5  # Default aggro range
     
+    # Check if target is in attack range (adjacent horizontally/vertically)
     def can_attack(self, attacker_pos: List[int], target_pos: List[int]) -> bool:
-        """Check if target is in attack range (adjacent horizontally/vertically)"""
         dx = abs(attacker_pos[0] - target_pos[0])
         dy = abs(attacker_pos[1] - target_pos[1])
         return (dx == 1 and dy == 0) or (dx == 0 and dy == 1)
     
+    # Check if target is within aggro range using Manhattan distance
     def is_target_in_range(self, my_pos: List[int], target_pos: List[int]) -> bool:
-        """Check if target is within aggro range using Manhattan distance"""
         dist = abs(my_pos[0] - target_pos[0]) + abs(my_pos[1] - target_pos[1])
         return dist <= self.aggro_range
 
@@ -56,15 +56,15 @@ class InventoryComponent:
     possible_drops: Dict[str, float]
     items: List[Optional[Item]] = None
 
+    # Initialize items list
     def __post_init__(self):
-        """Initialize items list"""
         print("\n=== Initializing InventoryComponent ===") # Debug
         self.items = []
         self.generate_drops()
         print(f"Generated {len(self.items)} items") # Debug
         
+    # Fill inventory with random items based on drop chances
     def generate_drops(self):
-        """Fill inventory with random items based on drop chances"""
         print("\n=== Generating Drops ===", file=sys.stderr) # Debug to stderr
         
         self.items.clear()
@@ -101,11 +101,11 @@ class InventoryComponent:
 class Entity:
     def __init__(self, id: str, char: str, color: str, position: List[int], modules: List[str]):
         self.id = id
-        self.char = char  # Display character
-        self.color = color  # Character color
+        self.char = char 
+        self.color = color
         self.position = position
         self.modules = modules
-        self.name = ""  # Add name property
+        self.name = ""
         
         # Stats
         self.hp = 0
@@ -130,8 +130,8 @@ class Entity:
         if game_map:
             game_map[position[0]][position[1]]['is_walkable'] = False
 
+    # Load entity data from JSON
     def _init_from_json(self):
-        """Load entity data from JSON"""
         with open("data/entities.json") as f:
             data = json.load(f)
             if self.id not in data:
@@ -161,8 +161,8 @@ class Entity:
                     aggro_range=combat_data.get('aggro_range', 5)  # Use get() with default
                 )
 
+    # Check if entity can move to new position
     def can_move_to(self, new_pos: List[int]) -> bool:
-        """Check if entity can move to new position"""
         print(f"Checking move to {new_pos}") # Debug
         if not game_map:
             print("Error: game_map not set")
@@ -179,11 +179,11 @@ class Entity:
             print(f"Error: Position {new_pos} is not walkable")
             return False
             
-        # Check for other entities (including player)
-        return True  # Entity collision handled by move()
+        # Check for other entities (including player) (Entity collision handled by move())
+        return True
 
+    # Try to move entity in direction
     def move(self, direction: str) -> bool:
-        """Try to move entity in direction. Returns success"""
         new_pos = self.position.copy()
         
         if direction == 'up':
@@ -196,36 +196,11 @@ class Entity:
             new_pos[1] += 1
             
         if self.can_move_to(new_pos):
-            # Update position
             self.position = new_pos
             return True
         return False
 
-        
-    def to_dict(self) -> Dict:
-        """Convert entity to dictionary for serialization"""
-        data = {
-            "id": self.id,
-            "char": self.char,
-            "color": self.color,
-            "position": self.position,
-            "name": self.name,
-            "hp": self.hp,
-            "max_hp": self.max_hp,
-            "stamina": self.stamina,
-            "max_stamina": self.max_stamina,
-            "xp_value": self.xp_value,
-            "score_value": self.score_value,
-            "modules": self.modules
-        }
-        if self.combat:
-            data["combat"] = self.combat.to_dict()
-        if self.inventory:
-            data["inventory"] = self.inventory.to_dict()
-        return data
-
     def to_json(self) -> Dict:
-        """Convert entity to JSON-serializable dict"""
         data = {
             "id": self.id,
             "char": self.char,
@@ -252,7 +227,6 @@ class Entity:
 
     @classmethod 
     def from_json(cls, data: Dict) -> 'Entity':
-        """Create entity from JSON data"""
         entity = cls(
             id=data['id'],
             char=data['char'],
@@ -268,9 +242,9 @@ class Entity:
         entity.max_stamina = data['max_stamina']
         
         # Force navigation rebuild on load
-        entity.nav_graph = {} # Ensure empty to trigger rebuild
-        entity.path_cache = {} # Clear path cache
-        entity.current_path = None # Clear current path
+        entity.nav_graph = {}
+        entity.path_cache = {}
+        entity.current_path = None
 
         # Restore components
         if 'combat' in data:
@@ -280,7 +254,6 @@ class Entity:
                 defense=combat_data['defense'],
                 aggro_range=combat_data.get('aggro_range', 5)
             )
-            # Reset combat state
             entity.combat.in_combat = False
             entity.combat.combat_target = None
             
@@ -290,7 +263,6 @@ class Entity:
                 capacity=inventory_data['capacity'],
                 possible_drops=inventory_data['possible_drops']
             )
-            # Restore inventory items
             if 'items' in inventory_data:
                 entity.inventory.items = [
                     Item.from_json(item) if item else None 
@@ -359,8 +331,8 @@ class Entity:
                         self.current_path = None
                         self.path_cache.clear()
 
+    # Get entity display data for game display
     def get_display_info(self) -> Dict:
-        """Get entity display data"""
         data = {
             "char": self.char,
             "color": self.color,
@@ -368,17 +340,18 @@ class Entity:
         }
         return data
 
+    # Build navigation graph for pathfinding
+    # TODO: remove unnecessary dependency on dungeonGenerator
     def construct_nav_graph(self, dungeon: 'dungeonGenerator'):
-        """Build navigation graph for pathfinding"""
         self.nav_graph.clear()
         walkable = [FLOOR, CORRIDOR, DOOR, CAVE]
         
         # First pass - identify walkable tiles
         walkable_tiles = set()
-        for x in range(dungeon.width):  # Changed order to match dungeon grid
+        for x in range(dungeon.width):
             for y in range(dungeon.height):
                 if dungeon.grid[x][y] in walkable:
-                    walkable_tiles.add((x, y))  # Keep consistent x,y order
+                    walkable_tiles.add((x, y))
                     
         # Build graph with adjacent walkable tiles
         for pos in walkable_tiles:
@@ -390,9 +363,8 @@ class Entity:
                 if (nx, ny) in walkable_tiles:
                     self.nav_graph[pos].append((nx, ny))
 
+    # Simplified A* pathfinding with Manhattan distance heuristic
     def find_path(self, target_pos: List[int]) -> Optional[List[Tuple[int, int]]]:
-        """A* pathfinding with Manhattan distance heuristic"""
-        # Convert from [y,x] position to (x,y) for pathfinding
         start = (self.position[1], self.position[0])  
         end = (target_pos[1], target_pos[0])
         
@@ -470,17 +442,11 @@ class Player(Entity):
             "amulet": None
         }
         self.selected_slot = 0
-        
-    def _init_from_json(self):
-        """Override to prevent loading from JSON"""
-        pass
 
     def add_item(self, item: Item):
-        """Add item to player inventory"""
         self.inventory.append(item)
         
     def remove_item(self, slot: int) -> Optional[Item]:
-        """Remove and return item from inventory slot"""
         if 0 <= slot < len(self.inventory):
             return self.inventory.pop(slot)
         return None

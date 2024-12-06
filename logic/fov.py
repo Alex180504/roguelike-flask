@@ -12,14 +12,14 @@ class Slope:
     def less(self, y: int, x: int) -> bool:
         return self.y * x < self.x * y
 
+# Calculate Y coordinate from slope
 def calculate_y_coord(slope: Slope, x: int) -> int:
-    """Calculate Y coordinate from slope"""
     if slope.x == 1:
         return x
     return ((x * 2 - 1) * slope.y + slope.x) // (slope.x * 2)
 
+# Transform coordinates based on octant
 def transform_octant(x: int, y: int, octant: int) -> tuple:
-    """Transform coordinates based on octant"""
     match octant:
         case 0: return (x, -y)
         case 1: return (y, -x)
@@ -31,8 +31,8 @@ def transform_octant(x: int, y: int, octant: int) -> tuple:
         case 7: return (x, y)
     return (0, 0)
 
+# Compute FOV for one octant
 def compute_octant(octant: int, origin_x: int, origin_y: int, range_limit: int, x: int, top: Slope, bottom: Slope, blocks_light, set_visible, get_distance):
-    """Compute FOV for one octant"""
     for x_coord in range(x, range_limit + 1):
         # Calculate top and bottom cell coordinates
         top_y = calculate_y_coord(top, x_coord)
@@ -97,13 +97,11 @@ def compute_octant(octant: int, origin_x: int, origin_y: int, range_limit: int, 
         if was_opaque != 0:
             break
 
+# Compute field of view from origin point
 def compute_fov(origin_x: int, origin_y: int, blocks_light, set_visible, get_distance, range_limit: int):
-    """Compute field of view from origin point"""
     # Set origin visible
     set_visible(origin_x, origin_y)
     
     # Compute FOV for each octant
     for octant in range(8):
-        compute_octant(octant, origin_x, origin_y, range_limit, 
-                      1, Slope(1,1), Slope(0,1),
-                      blocks_light, set_visible, get_distance)
+        compute_octant(octant, origin_x, origin_y, range_limit, 1, Slope(1,1), Slope(0,1), blocks_light, set_visible, get_distance)

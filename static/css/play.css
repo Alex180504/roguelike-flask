@@ -91,11 +91,10 @@
     align-items: center;
     box-sizing: border-box;
     overflow: hidden;
-    height: 100%; /* Fill parent height */
+    height: 100%; 
 }
 
 
-/* Inventory section */
 .inventory {
     background-color: #222;
     width: 200px;
@@ -110,7 +109,6 @@
     margin: 0 0 10px 0;
 }
 
-/* Prevent overscroll bounce effect on the inventory container */
 #inventory {
     flex-grow: 1;
     overflow-y: scroll;
@@ -119,21 +117,21 @@
     padding-right: 10px;
     scrollbar-width: thin;
     scrollbar-color: #00ff00 #222;
-    overscroll-behavior: contain; /* Prevent bounce effect */
-    -webkit-overflow-scrolling: touch; /* Smooth scroll on iOS */
-    scroll-snap-type: y proximity; /* Enable scroll snapping */
-    scroll-behavior: smooth; /* Move this from the class to the base element */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: y proximity; 
+    scroll-behavior: smooth;
 }
 
 #inventory p {
     margin: 0;
     padding: 2px 4px;
     line-height: 1.2;
-    white-space: pre-wrap; /* Allow text wrapping */
-    word-break: break-word; /* Break long words if needed */
+    white-space: pre-wrap;
+    word-break: break-word;
     width: 100%;
     box-sizing: border-box;
-    scroll-snap-align: start; /* Snap points for items */
+    scroll-snap-align: start;
 }
 
 /* Disable scroll animation when at boundaries */
@@ -168,18 +166,17 @@
     margin: 0;
     padding: 2px 4px;
     line-height: 1.2;
-    white-space: pre-wrap; /* Allow text wrapping */
-    word-break: break-word; /* Break long words if needed */
+    white-space: pre-wrap; 
+    word-break: break-word; 
     width: 100%;
     box-sizing: border-box;
 }
 
 #inventory .selected-item {
     background-color: #333;
-    width: 100%; /* Ensure highlight spans full width */
+    width: 100%;
 }
 
-/* Bottom bar modifications */
 .bottom-bar {
     display: flex;
     justify-content: space-between;
@@ -217,7 +214,6 @@
     color: #00ffff;
 }
 
-/* Player Info Blocks */
 .player-hp-block {
     color: #00ff00;
 }
@@ -317,7 +313,6 @@
     line-height: 1.2;
 }
 
-/* Loading screen */
 .loading-screen {
     position: absolute;
     top: 0;

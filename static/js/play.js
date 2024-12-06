@@ -67,12 +67,10 @@ document.addEventListener('DOMContentLoaded', (event) => {
             case 'x': action = 'x'; break;
             case 'f': action = 'f'; break;
             case '1': case '2': case '3': action = event.key; break;
-            // DEBUG ONLY, WILL BE DISABLED IN PROD
             case 'h': action = 'h'; break;
             case 'j': action = 'j'; break;
             case 'l': action = 'l'; break;
             case 't': action = 't'; break;
-            // ----------------
             default: return;
         }
 
@@ -162,13 +160,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
                 .slice(1)
                 .forEach(el => el.classList.remove('new'));
         }
-
-        // Update other UI elements
         document.getElementById('inventory').textContent = data.inventory;
-        // document.getElementById('enemy-info').textContent = 
-        //     `Enemy: ${data.enemy_name} HP: ${data.enemy_hp}/${data.enemy_max_hp} Stamina: ${data.enemy_stamina}/${data.enemy_max_stamina}`;
-        // document.getElementById('player-info').textContent = 
-        //     `HP: ${data.player_hp}/${data.player_max_hp} Stamina: ${data.player_stamina}/${data.player_max_stamina} XP: ${data.xp}/${data.xp_to_next_level} Character level: ${data.character_level} Score: ${data.score} Dungeon level: ${data.dungeon_level}`;
         
 const inventory = document.getElementById('inventory');
     const oldSelectedItem = inventory.querySelector('.selected-item');
@@ -191,25 +183,6 @@ const inventory = document.getElementById('inventory');
         }
         inventory.appendChild(p);
     });
-
-    // Handle scrolling to keep selected item visible
-    // const selectedItem = inventory.querySelector('.selected-item');
-    // if (selectedItem) {
-    //     const itemRect = selectedItem.getBoundingClientRect();
-    //     const containerRect = inventory.getBoundingClientRect();
-        
-    //     // Check if selected item is outside visible area
-    //     if (itemRect.top < containerRect.top || itemRect.bottom > containerRect.bottom) {
-    //         selectedItem.scrollIntoView({
-    //             behavior: 'smooth',
-    //             block: 'center'
-    //         });
-    //     } else {
-    //         // Maintain scroll position if selection didn't change
-    //         inventory.scrollTop = oldScrollTop;
-    //     }
-    // }
-
     
         inputLocked = false;
 

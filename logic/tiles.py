@@ -63,20 +63,16 @@ class Tile:
         
     @staticmethod
     def from_json(tile_id: str) -> "Tile":
-        """Load tile from JSON by ID with all attributes"""
         with open("data/tiles.json") as f:
             data = json.load(f)
             tile_data = data[tile_id]
             
-            # Create tile with basic attributes
             tile = Tile(
                 id=tile_id,
                 char=tile_data['char'],
                 colour=tile_data['colour'],
                 modules=tile_data.get('modules', [])
             )
-            
-            # Core properties
             tile.is_walkable = tile_data['is_walkable']
             tile.is_transparent = tile_data['is_transparent']
             
@@ -140,7 +136,6 @@ class Tile:
         return f"Tile(id={self.id}, char='{self.char}')"
 
     def to_dict(self) -> Dict:
-        """Convert tile to dictionary representation"""
         tile_dict = {
             "char": self.char,
             "color": self.colour,
@@ -159,8 +154,8 @@ class Tile:
             
         return tile_dict
 
+# Initialize tile registry from tiles.json
 def init_tiles():
-    """Initialize tile registry from tiles.json"""
     global tiles, tile_ids
     tiles.clear()
     tile_ids.clear()
