@@ -7,6 +7,15 @@ if ! command -v python3 &> /dev/null; then
     sudo apt-get install -y python3 python3-venv python3-distutils
 fi
 
+if ! command -v nginx &> /dev/null; then
+    sudo apt-get install -y nginx
+fi
+
+# Configure nginx
+sudo cp nginx_dev.conf /etc/nginx/sites-available/rogue
+sudo ln -sf /etc/nginx/sites-available/rogue /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl restart nginx
+
 # Create and activate virtual environment with explicit Python version
 /usr/bin/python3 -m venv venv --clear
 source venv/bin/activate
@@ -30,7 +39,7 @@ python init_db.py || {
 }
 
 # Start Flask development server in background using venv Python
-sudo -E venv/bin/python -m flask run --host=0.0.0.0 --port=80 --with-threads > flask.log 2>&1 &
+sudo -E venv/bin/python -m flask run --host=0.0.0.0 --port=5000 --with-threads > flask.log 2>&1 &
 
 # Store PID for later management
 echo $! > flask.pid
