@@ -6,12 +6,11 @@ function start() {
         return
     fi
 
-    # Add user to sudo group if needed 
     if ! groups | grep -q sudo; then
         sudo usermod -aG sudo $USER
     fi
 
-    # Start SQLite service (ensure directory exists)
+    # Start SQLite service
     sudo mkdir -p var
     sudo chown -R $USER:$USER var
     sudo chmod 755 var
@@ -31,11 +30,8 @@ function stop() {
         sudo kill $(cat flask.pid)
         rm flask.pid
     fi
-
-    # Stop nginx
     sudo systemctl stop nginx
     #sudo pkill -f python
-
     echo "Server stopped"
 }
 
