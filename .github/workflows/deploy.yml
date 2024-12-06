@@ -2,7 +2,8 @@ name: Deploy to VM using Docker
 
 on:
   push:
-    branches: [ $default-branch ]
+    branches: 
+     - main
 
 jobs:
   deploy:
