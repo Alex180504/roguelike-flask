@@ -58,7 +58,6 @@ def compute_octant(octant: int, origin_x: int, origin_y: int, range_limit: int, 
                 (y_coord != top_y or top.greater(y_coord * 4 - 1, x_coord * 4 + 1)) and 
                 (y_coord != bottom_y or bottom.less(y_coord * 4 + 1, x_coord * 4 - 1))
             )
-            
             if is_visible:
                 set_visible(cur_x, cur_y)
             

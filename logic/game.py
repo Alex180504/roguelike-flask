@@ -58,10 +58,8 @@ class GameSession:
         self.player = Player(name, self.player_position)
         set_game_map(self.game_map)
 
-        # Add to existing init
-        self.score = 0
-
         # Game statistics
+        self.score = 0
         self.start_time = time()
         self.play_time = 0
         self.turns = 0
@@ -69,14 +67,13 @@ class GameSession:
         self.enemies_killed = 0
         self.items_found = 0
 
-        # Add visibility tracking
+        # LOS tracking
         self.visible_tiles = set() # Currently visible tiles
         self.discovered_tiles = set() # Previously seen tiles
         self.los_range = 30 # Vision range in tiles
 
     # Handle player input and return updated game state
     def handle_key(self, key: str) -> dict:
-        #self.event_log = []
         match key:
             # Movement
             case 'up' | 'down' | 'left' | 'right':

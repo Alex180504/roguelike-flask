@@ -65,7 +65,7 @@ class InventoryComponent:
         
     # Fill inventory with random items based on drop chances
     def generate_drops(self):
-        print("\n=== Generating Drops ===", file=sys.stderr) # Debug to stderr
+        print("\n=== Generating Drops ===")
         
         self.items.clear()
         num_items = 0
@@ -75,7 +75,7 @@ class InventoryComponent:
             if num_items >= self.capacity:
                 break
                 
-            if random() < chance:  # Test drop chance
+            if random() < chance: 
                 try:
                     item = Item.from_json(item_id)
                     self.items.append(item)
@@ -153,12 +153,12 @@ class Entity:
             # Optional components
             if 'combat' in self.modules and 'combat' in entity_data:
                 combat_data = entity_data['combat']
-                # Add debug print
-                print(f"Combat data: {combat_data}", file=sys.stderr)
+
+                print(f"Combat data: {combat_data}", file=sys.stderr) # Debug
                 self.combat = MeleeCombatComponent(
                     damage=combat_data['damage'],
                     defense=combat_data['defense'],
-                    aggro_range=combat_data.get('aggro_range', 5)  # Use get() with default
+                    aggro_range=combat_data.get('aggro_range', 5)
                 )
 
     # Check if entity can move to new position
@@ -178,8 +178,7 @@ class Entity:
         if not game_map[new_pos[0]][new_pos[1]].get('is_walkable', False):
             print(f"Error: Position {new_pos} is not walkable")
             return False
-            
-        # Check for other entities (including player) (Entity collision handled by move())
+        
         return True
 
     # Try to move entity in direction
@@ -285,14 +284,13 @@ class Entity:
             if not self.combat.can_attack(self.position, player_pos):
                 self.combat.in_combat = False
                 self.combat.combat_target = None
-                # Continue with movement logic instead of returning
             else:
-                return # Only return if can attack
+                return
 
-        # Only path to player if within aggro range 
+        # Only pathfind to player if within aggro range 
         if not self.combat.is_target_in_range(self.position, player_pos):
             self.current_path = None
-            self.path_cache.clear()  # Clear cache when target leaves range
+            self.path_cache.clear()
             return
 
         # First check if current path is still valid
@@ -310,13 +308,11 @@ class Entity:
         # Move along path if valid
         if self.current_path and len(self.current_path) > 1:
             next_pos = self.current_path[1]
-            # Convert from (x,y) path coords to [y,x] position
             move_pos = [next_pos[1], next_pos[0]]  
             
             if self.can_move_to(move_pos):
                 dx = next_pos[0] - self.current_path[0][0]
                 dy = next_pos[1] - self.current_path[0][1]
-                # Use y,x order consistently for direction calculation
                 direction = None
                 if dx > 0: direction = 'right'
                 elif dx < 0: direction = 'left' 

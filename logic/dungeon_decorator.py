@@ -115,9 +115,9 @@ class DungeonDecorator:
             enemy_type = choice(enemy_types)
             enemy = Entity(
                 id=enemy_type,
-                char="?",  # Placeholder - will be overridden by JSON
-                color="white", # Placeholder - will be overridden by JSON
-                position=[pos[1], pos[0]], # Swap to [y,x] for entity position
+                char="?",  # Placeholder
+                color="white", # Placeholder
+                position=[pos[1], pos[0]],
                 modules=["combat", "inventory"]
             )
             enemies.append(enemy)

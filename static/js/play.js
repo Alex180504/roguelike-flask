@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', (event) => {
-    const socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port + '/play');
-    let inputLocked = false;  // Add input lock flag
+    const socket = io.connect(location.protocol + '//' + window.location.hostname + ':' + location.port + '/play');
+    let inputLocked = false;
     const loadingScreen = document.getElementById('loading-screen');
 
     // Calculate visible map size based on container and font size
@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
         const charHeight = fontSize;
         
         // Calculate available space accounting for padding
-        const availWidth = gameScreen.clientWidth - 20; // 10px padding on each side
+        const availWidth = gameScreen.clientWidth - 20;
         const availHeight = gameScreen.clientHeight - 20;
         
         // Calculate characters that can fit
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Update dimensions on resize
     window.addEventListener('resize', () => {
         mapDimensions = calculateMapDimensions();
-        if (!inputLocked) {  // Only send if not locked
+        if (!inputLocked) {
             socket.emit('input', {
                 action: null,
                 width: mapDimensions.width,
@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
     // Handle key events
     document.addEventListener('keydown', (event) => {
-        if (inputLocked) {  // Ignore input while locked
+        if (inputLocked) {
             return;
         }
 
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
             default: return;
         }
 
-        inputLocked = true;  // Lock input before sending
+        inputLocked = true;  // Lock input during turn processing
         socket.emit('input', {
             action: action,
             width: mapDimensions.width,
@@ -85,14 +85,14 @@ document.addEventListener('DOMContentLoaded', (event) => {
     // Connection handling
     socket.on('connect', () => {
         console.log('Connected to game server');
-        // Request initial state
+        // Request initial game state
         socket.emit('init', {
             width: mapDimensions.width,
             height: mapDimensions.height
         });
     });
 
-    // Add explicit init response handler
+    // Explicit init response handler
     socket.on('init_complete', () => {
         setLoading(false);
         socket.emit('input', {
@@ -174,7 +174,7 @@ const inventory = document.getElementById('inventory');
                 const span = document.createElement('span');
                 span.textContent = segment.text;
                 span.style.color = segment.color;
-                // Add selected-item class if this is the selected item
+                // Add selected item class
                 if (segment.text.startsWith('>')) {
                     p.classList.add('selected-item');
                 }
@@ -281,26 +281,6 @@ const inventory = document.getElementById('inventory');
         }
     });
 
-    // Handle window close/navigation
-    window.addEventListener('beforeunload', async (event) => {
-        if (socket.connected) {
-            // Block unload briefly to allow save
-            event.preventDefault();
-            event.returnValue = '';
-            
-            // Try to save
-            try {
-                await fetch('/save', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    keepalive: true // Ensure request completes even if page unloads
-                });
-            } catch (e) {
-                console.error('Failed to save game state:', e);
-            }
-        }
-    });
-
     // Handle reconnection
     socket.on('connect', () => {
         console.log('Connected to game server');
@@ -315,7 +295,7 @@ const inventory = document.getElementById('inventory');
         setLoading(true);
     });
 
-    // Add game over handler
+    // Game over handler
     socket.on('game_over', (data) => {
         alert(
             `Game Over - You Died!\n\n` +

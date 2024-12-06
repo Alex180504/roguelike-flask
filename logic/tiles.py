@@ -165,7 +165,7 @@ def init_tiles():
         for tile_name, tile_data in data.items():
             # Create new Tile object with name as ID
             tile = Tile(
-                id=tile_name,  # Use tile_name instead of id field
+                id=tile_name,
                 char=tile_data['char'],
                 colour=tile_data['colour'],
                 modules=tile_data.get('modules', [])
@@ -174,5 +174,4 @@ def init_tiles():
             tiles[tile_name] = tile
             tile_ids[tile_name] = tile_name
 
-# Initialize tiles on module import
 init_tiles()
