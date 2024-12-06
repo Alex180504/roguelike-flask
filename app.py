@@ -522,6 +522,24 @@ def handle_disconnect():
             finally:
                 del active_sessions[user_id]
 
+# Save game on manual save
+@app.route("/save", methods=["POST"])
+def save_game():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Not logged in'}), 401
+        
+    user_id = session['user_id']
+    if user_id not in active_sessions:
+        return jsonify({'error': 'No active game'}), 400
+        
+    game_session = active_sessions[user_id]
+    
+    try:
+        save_game_session(game_session, is_autosave=False)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 # Save game session to database
 def save_game_session(game_session, is_autosave=True):
     db = get_db()
