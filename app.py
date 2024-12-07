@@ -359,6 +359,7 @@ def leaderboard():
         FROM Game g
         JOIN User u ON g.user_id = u.user_id
         WHERE date(g.date_finished) >= ?
+        AND u.is_tester = 0
         ORDER BY g.score DESC
         LIMIT 100
     """, (month_start,))
@@ -371,6 +372,7 @@ def leaderboard():
                datetime(g.date_finished) as date_finished
         FROM Game g
         JOIN User u ON g.user_id = u.user_id
+        WHERE u.is_tester = 0
         ORDER BY g.score DESC
         LIMIT 100
     """)
