@@ -97,12 +97,12 @@ def require_login():
         
     # Enforce authentication for all other paths
     if 'user_id' not in session:
-        # Handle remember me cookie
+        # Handle cookie
         if request.cookies.get('remember_me') == 'true':
             session.permanent = True 
             app.permanent_session_lifetime = timedelta(days=7)
         else:
-            flash('Please login to access this page.', 'error')
+            #flash('Please login to access this page.', 'error')
             return redirect(url_for('login'))
         
 def is_valid_email(email):
