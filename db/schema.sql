@@ -36,3 +36,5 @@ CREATE TABLE Saved_game (
     game_session BLOB,
     FOREIGN KEY (user_id) REFERENCES User (user_id) ON DELETE CASCADE
 );
+
+CREATE INDEX idx_score ON Game (score);
