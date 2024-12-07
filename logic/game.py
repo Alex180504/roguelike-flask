@@ -1087,6 +1087,7 @@ class GameSession:
         return session
 
     # Compute what tiles are visible from player position using symmetric shadowcasting
+    # Inspired by the code posted on http://www.adammil.net/blog/v125_roguelike_vision_algorithms.html
     def compute_los(self):
         self.visible_tiles.clear()
         

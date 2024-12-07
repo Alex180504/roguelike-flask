@@ -17,6 +17,7 @@ app.secret_key = 'your_secret_key'
 db_location = 'var/sqlite3.db'
 socketio = SocketIO(app)
 
+# Configure CORS for the game page websocket connection
 CORS(app)
 socketio = SocketIO(app, cors_allowed_origins=[
     "https://roguelike.crabdance.com",

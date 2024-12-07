@@ -1,3 +1,4 @@
+# Inspired by the code posted on http://www.adammil.net/blog/v125_roguelike_vision_algorithms.html
 class Slope:
     def __init__(self, y: int, x: int):
         self.y = y
