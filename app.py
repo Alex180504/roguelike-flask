@@ -62,7 +62,6 @@ def get_db():
     db = getattr(g, 'db', None)
     if db is None:
         db = g.db = sqlite3.connect(db_location)
-        db.execute("PRAGMA foreign_keys = ON")
         g.db = db
     return db
 
@@ -702,4 +701,7 @@ def handle_player_death(game_session):
 
 if __name__ == "__main__":
     #init_db()   # TESTING ONLY
+    with app.app_context():
+        db = get_db()
+        db.execute("PRAGMA foreign_keys = ON")
     app.run(host='0.0.0.0', debug=False)
