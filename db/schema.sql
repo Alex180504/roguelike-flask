@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS User;
 DROP TABLE IF EXISTS Game;
 DROP TABLE IF EXISTS Saved_game;
+PRAGMA foreign_keys = ON;
 
 -- Create the User table
 CREATE TABLE User (
