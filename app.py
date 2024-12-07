@@ -62,6 +62,7 @@ def get_db():
     db = getattr(g, 'db', None)
     if db is None:
         db = g.db = sqlite3.connect(db_location)
+        db.execute("PRAGMA foreign_keys = ON")
         g.db = db
     return db
 
