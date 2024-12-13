@@ -304,7 +304,7 @@ def playerlog():
     
     games = cursor.fetchall()
     
-    # Convert to list of dicts with proper duration formatting
+    # Convert to list of dicts with duration formatting
     games = [{
         'game_id': g[0],
         'character_name': g[1],
@@ -643,6 +643,7 @@ def handle_input(data):
     emit('update', state)
 
 # Handle game conclusion, save to player log and delete save
+# TODO: refactor game_session.start_time to repreresent client-side timestamp instead of server time
 def conclude_game(game_session, reason="finished"):
     db = get_db()
     cursor = db.cursor()

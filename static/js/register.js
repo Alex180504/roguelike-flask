@@ -1,5 +1,3 @@
-// static/js/register.js
-
 function showFlashMessage(message, category) {
     const flashes = document.querySelector('.flashes');
     // Clear existing flash messages

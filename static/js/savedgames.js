@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Handle flash messages
     const showFlashMessage = (message, category) => {
         const flashes = document.querySelector('.flashes');
         flashes.innerHTML = '';
@@ -9,14 +8,12 @@ document.addEventListener('DOMContentLoaded', () => {
         flashes.appendChild(flash);
     };
 
-    // Delete confirmation
     const handleDelete = (event) => {
         if (!confirm('Are you sure you want to delete this save?')) {
             event.preventDefault();
         }
     };
 
-    // Add delete confirmation to all delete buttons
     document.querySelectorAll('.action-button.delete').forEach(button => {
         button.addEventListener('click', handleDelete);
     });

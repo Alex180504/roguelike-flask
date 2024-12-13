@@ -3,7 +3,6 @@ DROP TABLE IF EXISTS Game;
 DROP TABLE IF EXISTS Saved_game;
 PRAGMA foreign_keys = ON;
 
--- Create the User table
 CREATE TABLE User (
     user_id INTEGER PRIMARY KEY,
     username TEXT NOT NULL,
@@ -12,7 +11,6 @@ CREATE TABLE User (
     is_tester BOOLEAN DEFAULT 0
 );
 
--- Create the Game table
 CREATE TABLE Game (
     game_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
@@ -26,7 +24,6 @@ CREATE TABLE Game (
     FOREIGN KEY (user_id) REFERENCES User (user_id) ON DELETE CASCADE
 );
 
--- Create the Saved_game table
 CREATE TABLE Saved_game (
     saved_game_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,

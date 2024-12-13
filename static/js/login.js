@@ -1,5 +1,3 @@
-// static/js/login.js
-
 function showFlashMessage(message, category) {
     const flashes = document.querySelector('.flashes');
     const flash = document.createElement('div');

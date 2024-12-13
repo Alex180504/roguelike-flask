@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (response.ok) {
                         row.remove();
                         if (document.querySelector('.game-log tbody').children.length === 0) {
-                            location.reload(); // Refresh to show "no games" message
+                            location.reload();
                         }
                     }
                 } catch (error) {
