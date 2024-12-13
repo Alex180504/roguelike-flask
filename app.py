@@ -3,7 +3,7 @@ from flask_socketio import SocketIO, emit
 import sqlite3
 import bcrypt
 import re
-from datetime import timedelta
+from datetime import timedelta, datetime
 from time import time
 from logic.game import GameSession
 import json
@@ -55,8 +55,7 @@ def setup_logging():
 
 setup_logging()
 
-#Store active game sessions
-active_sessions: dict[int, GameSession] = {}
+active_sessions: dict[int, GameSession] = {}    # Active game sessions
 
 def get_db():
     db = getattr(g, 'db', None)
@@ -85,7 +84,6 @@ def bad_request(error):
 
 @app.before_request
 def require_login():
-    # Public paths that don't require authentication
     public_paths = [
         '/login/',
         '/register/',
@@ -562,35 +560,37 @@ def handle_disconnect():
 # Save game on manual save
 @app.route("/save", methods=["POST"])
 def save_game():
-    if 'user_id' not in session:
-        return jsonify({'error': 'Not logged in'}), 401
-        
-    user_id = session['user_id']
-    if user_id not in active_sessions:
-        return jsonify({'error': 'No active game'}), 400
-        
-    game_session = active_sessions[user_id]
-    
     try:
-        save_game_session(game_session, is_autosave=False)
-        return jsonify({'success': True})
+        data = request.get_json()
+        client_timestamp = data.get('timestamp')
+        game_session = active_sessions.get(session['user_id'])
+        
+        if game_session:
+            save_game_session(game_session, is_autosave=True, timestamp=client_timestamp)
+            return jsonify({'success': True}), 200
+        else:
+            return jsonify({'error': 'No active game session'}), 400
+    
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 # Save game session to database
-def save_game_session(game_session, is_autosave=True):
+def save_game_session(game_session, is_autosave=True, timestamp=None):
     db = get_db()
     cursor = db.cursor()
     
     # Convert game session to JSON
     game_data = json.dumps(game_session.to_json())
 
+    # Use client timestamp if provided, else use server time
+    date_saved = timestamp if timestamp else datetime.utcnow().isoformat()
+
     # Check for existing save
     cursor.execute("""
         SELECT saved_game_id 
         FROM Saved_game 
         WHERE user_id = ? AND saved_game_id = ?
-        ORDER BY date_saved DESC
+        ORDER BY date_saved DESC 
         LIMIT 1""", (game_session.user_id, game_session.game_id))
     existing_save = cursor.fetchone()
 
@@ -598,21 +598,21 @@ def save_game_session(game_session, is_autosave=True):
         # Update existing save
         cursor.execute("""
             UPDATE Saved_game 
-            SET date_saved = datetime('now'),
-                character_name = ?,
-                score = ?,
+            SET date_saved = ?, 
+                character_name = ?, 
+                score = ?, 
                 game_session = ?
             WHERE saved_game_id = ?
-        """, (game_session.player_name, game_session.score, 
-              game_data, existing_save[0]))
+        """, (date_saved, game_session.player_name, 
+              game_session.score, game_data, existing_save[0]))
     else:
         # Create new save
         cursor.execute("""
             INSERT INTO Saved_game 
             (user_id, date_saved, character_name, score, game_session)
-            VALUES (?, datetime('now'), ?, ?, ?)
-        """, (game_session.user_id, game_session.player_name, 
-              game_session.score, game_data))
+            VALUES (?, ?, ?, ?, ?)
+        """, (game_session.user_id, date_saved, 
+              game_session.player_name, game_session.score, game_data))
     
     db.commit()
     session.pop('load_game_id', None)

@@ -15,9 +15,7 @@ class GameSession:
         self.player_name = name
         self.is_tester = False
         self.dungeon_level = 1
-        
-        # Add XP multiplier based on dungeon level
-        self.xp_multiplier = 1 + (self.dungeon_level - 1) * 0.3
+        self.xp_multiplier = 1 + (self.dungeon_level - 1) * 0.3 # XP multiplier based on dungeon level
         
         # Initialize tile references
         init_tiles()
@@ -44,7 +42,7 @@ class GameSession:
         self.dungeon_level = 1
         self.xp_for_next_level = 100
         self.level_up_pattern = "stamina"  # Alternates between "stamina" and "hp"
-        self.initial_xp = 0  # XP when entering level
+        self.initial_xp = 0 
         self.total_dungeon_xp = 0  # Total possible XP in current dungeon
         
         # Initialize other game state
@@ -159,9 +157,8 @@ class GameSession:
 
     # Return complete game state
     def get_state(self) -> dict:
-        # Get weapon and armor stats including temporary buffs
+        # Get weapon/armor stats including temporary buffs
         weapon_damage = self.get_weapon_damage()
-            
         armor_defense = self.get_armor_defense() 
 
         # Get nearest visible enemy stats
@@ -327,17 +324,12 @@ class GameSession:
                 
                 if 0 <= y < len(self.game_map) and 0 <= x < len(self.game_map[0]):
                     tile = self.game_map[y][x].copy()
-                
-                    # Handle visibility
                     if (x,y) in self.visible_tiles:
-                        # Tile is currently visible
                         row.append(tile)
                     elif (x,y) in self.discovered_tiles:
-                        # Tile discovered but not currently visible
                         tile['color'] = '#4d4d4d'
                         row.append(tile)
                     else:
-                        # Tile undiscovered
                         row.append({"char": " ", "color": "black", "is_walkable": False})
                 else:
                     row.append({"char": " ", "color": "black", "is_walkable": False})
@@ -358,8 +350,8 @@ class GameSession:
 
         return visible_map
 
+    # Use consumable item
     def use_item(self, slot: int):
-        """Handle equipping/unequipping/consuming items"""
         if slot >= len(self.inventory):
             print("Invalid slot")
             return
@@ -471,8 +463,6 @@ class GameSession:
     def get_inventory_display(self) -> List[Dict]:
         """Return formatted inventory display with colors and stack counts"""
         lines = []
-        
-        # Equipment header
         lines.append([{"text": "=== Equipment ===\n", "color": "#ffff00"}])
         
         # Equipment slots with stats
@@ -489,9 +479,7 @@ class GameSession:
                 slot_text.append({"text": "empty", "color": "#666666"})
             lines.append(slot_text)
 
-        # Inventory item header 
         lines.append([{"text": "\n=== Inventory ===\n", "color": "#ffff00"}])
-        
         # Inventory item stats
         for i, item in enumerate(self.inventory):
             prefix = ">" if i == self.selected_slot else " "
@@ -525,8 +513,7 @@ class GameSession:
             ])
             if 'container' in tile.get('modules', []):
                 self.container_open(x, y)
-            # Replace with floor
-            self.game_map[y][x] = tiles.get("floor").__dict__   # This will replace with a white floor tile due to floor_tile being loaded separatly. This is a design decision to show that the floor that was covered by the container is less dusty than the exposed floor.
+            self.game_map[y][x] = tiles.get("floor").__dict__   # This will replace with a white floor tile due to floor_tile being loaded separatly. This is a design decision to show that the floor that was covered by the object is less dusty than the exposed floor.
             return True
         
         return False
@@ -651,10 +638,7 @@ class GameSession:
 
         # Handle entity death and XP award
         if entity.hp <= 0:
-            # Get XP value (with fallback)
             gained_xp = getattr(entity, 'xp_value')
-            
-            # Award XP
             self.xp += gained_xp
             print(f"Awarded {gained_xp} XP")
             
@@ -699,6 +683,7 @@ class GameSession:
         if self.hp <= 0:
             self.event_log.append([{"text": "You have been defeated!", "color": "#ff0000"}])
             return "player_died" 
+        
     # Calculate total damage
     def get_weapon_damage(self) -> int:
         base_damage = 1  # Bare hands damage
@@ -787,7 +772,6 @@ class GameSession:
         # Use tile's to_dict() method
         self.game_map[y][x] = target_tile.to_dict()
         
-        # Log interaction
         self.event_log.append([
             {"text": "You interact with the ", "color": "#ffffff"},
             {"text": tile['char'], "color": tile['color']}

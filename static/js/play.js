@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', (event) => {
         const display = document.querySelector('.ascii-display');
         const style = window.getComputedStyle(display);
         
-        // Get font dimensions in pixels
         const fontSize = parseInt(style.fontSize);
         const charWidth = fontSize * 0.6;
         const charHeight = fontSize;
@@ -226,17 +225,18 @@ const inventory = document.getElementById('inventory');
     // Handle save and quit button
     document.getElementById('button-exit').addEventListener('click', async () => {
         setLoading(true);
+        const timestamp = new Date().toISOString();
         try {
             const response = await fetch('/save', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
-                }
+                },
+                body: JSON.stringify({ timestamp: timestamp })
             });
             
             const data = await response.json();
             if (data.success) {
-                // Redirect to home after successful save
                 window.location.href = '/';
             } else {
                 alert('Failed to save game: ' + data.error);
@@ -252,7 +252,7 @@ const inventory = document.getElementById('inventory');
     document.getElementById('button-finish').addEventListener('click', async () => {
         if (confirm('Are you sure you want to finish this game? This cannot be undone.')) {
             setLoading(true);
-            
+            const timestamp = new Date().toISOString();
             try {
                 const response = await fetch('/finish', {
                     method: 'POST',
@@ -271,7 +271,6 @@ const inventory = document.getElementById('inventory');
                     `Time Played: ${Math.floor(data.stats.time / 60)}m ${data.stats.time % 60}s`
                 );
                 
-                // Redirect to home
                 window.location.href = '/';
             } catch (error) {
                 alert('Error finishing game');
@@ -285,12 +284,12 @@ const inventory = document.getElementById('inventory');
         if (socket.connected) {
             event.preventDefault();
             event.returnValue = 'Your game will be saved';
-            
-            // Try to save
+            const timestamp = new Date().toISOString();
             try {
                 await fetch('/save', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ timestamp: timestamp }),
                     keepalive: true
                 });
             } catch (e) {
